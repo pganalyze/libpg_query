@@ -1191,8 +1191,6 @@ _fingerprintJsonTablePathScan(FingerprintContext *ctx, const JsonTablePathScan *
     _fingerprintChildEnd(ctx, &cs, false);
   }
 
-  _fingerprintChildNode(ctx, &node->plan, node, "plan", depth);
-
 }
 
 static void
@@ -1200,8 +1198,6 @@ _fingerprintJsonTableSiblingJoin(FingerprintContext *ctx, const JsonTableSibling
 {
   if (node->lplan != NULL)
     _fingerprintChildNode(ctx, node->lplan, node, "lplan", depth);
-
-  _fingerprintChildNode(ctx, &node->plan, node, "plan", depth);
 
   if (node->rplan != NULL)
     _fingerprintChildNode(ctx, node->rplan, node, "rplan", depth);
