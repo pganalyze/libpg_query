@@ -703,14 +703,10 @@ PgQueryFingerprintResult pg_query_fingerprint_with_opts(const char* input, int p
 
 		XXH64_canonicalFromHash(&chash, result.fingerprint);
 		result.fingerprint_str = malloc(17 * sizeof(char));
-		int n = snprintf(result.fingerprint_str, 17, "%02x%02x%02x%02x%02x%02x%02x%02x",
-						   chash.digest[0], chash.digest[1], chash.digest[2], chash.digest[3],
-						   chash.digest[4], chash.digest[5], chash.digest[6], chash.digest[7]);
-		if (n < 0 || n >= 17) {
-			PgQueryError* error = malloc(sizeof(PgQueryError));
-			error->message = strdup("Failed to output fingerprint string due to snprintf failure");
-			result.error = error;
-		}
+		/* Always exactly 16 hex characters, so this can't fail */
+		snprintf(result.fingerprint_str, 17, "%02x%02x%02x%02x%02x%02x%02x%02x",
+				 chash.digest[0], chash.digest[1], chash.digest[2], chash.digest[3],
+				 chash.digest[4], chash.digest[5], chash.digest[6], chash.digest[7]);
 	}
 
 	pg_query_exit_memory_context(ctx);
