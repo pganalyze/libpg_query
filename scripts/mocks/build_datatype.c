@@ -35,6 +35,9 @@ build_datatype(HeapTuple typeTup, int32 typmod,
 		case TYPTYPE_PSEUDO:
 			if (typ->typoid == RECORDOID)
 				typ->ttype = PLPGSQL_TTYPE_REC;
+			// CHANGED: Unknown custom-type arrays resolve to RECORDARRAYOID
+			else if (typ->typoid == RECORDARRAYOID)
+				typ->ttype = PLPGSQL_TTYPE_SCALAR;
 			else
 				typ->ttype = PLPGSQL_TTYPE_PSEUDO;
 			break;
