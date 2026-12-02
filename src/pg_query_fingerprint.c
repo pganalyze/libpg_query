@@ -286,6 +286,7 @@ _fingerprintChildBegin(FingerprintContext *ctx, const char *field_name)
 	FingerprintChildState cs;
 
 	cs.prev = XXH3_createState();
+	if (cs.prev == NULL) abort();
 	XXH3_copyState(cs.prev, ctx->xxh_state);
 	_fingerprintString(ctx, field_name);
 	cs.hash = XXH3_64bits_digest(ctx->xxh_state);
