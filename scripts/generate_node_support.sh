@@ -77,6 +77,11 @@ for f in pg_query_fingerprint_defs.c pg_query_fingerprint_conds.c \
 done
 cp "$tmp/pg_query.proto" "$here/protobuf/pg_query.proto"
 cp "$tmp/pg_query_scan_tokens.h" "$here/pg_query_scan_tokens.h"
+
+# The srcdata generator numbers the node tags itself, make sure that matches
+# what Postgres generated
+perl "$here/scripts/node_support/verify_nodetags.pl" "$tmp/nodetags.h" "$tmp/enum_defs.json"
+
 for f in nodetypes all_known_enums struct_defs enum_defs typedefs; do
 	cp "$tmp/$f.json" "$here/srcdata/$f.json"
 done
