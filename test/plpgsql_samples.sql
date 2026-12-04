@@ -618,3 +618,62 @@ DECLARE
 BEGIN
 END;
 $$ LANGUAGE plpgsql;
+
+-- Implicit function-block label uses the unqualified function name
+CREATE FUNCTION check_password(password text) RETURNS void AS $$
+BEGIN
+    SELECT trim(check_password.password) INTO check_password.password;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE FUNCTION auth.check_password(password text) RETURNS void AS $$
+BEGIN
+    SELECT trim(check_password.password) INTO check_password.password;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Only pg_catalog trigger pseudo-types make a trigger; non-catalog schemas hold ordinary types
+CREATE FUNCTION public_trigger_type(a integer) RETURNS public.trigger AS $$
+BEGIN
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE FUNCTION public_event_trigger_type(a integer) RETURNS public.event_trigger AS $$
+BEGIN
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE FUNCTION qualified_trigger_type() RETURNS pg_catalog.trigger AS $$
+BEGIN
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE FUNCTION db_qualified_trigger_type() RETURNS mydb.pg_catalog.trigger AS $$
+BEGIN
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE FUNCTION qualified_event_trigger_type() RETURNS pg_catalog.event_trigger AS $$
+BEGIN
+    NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Unknown custom-type arrays resolve to RECORDARRAYOID and should be scalar array variables
+CREATE FUNCTION custom_type_arrays() RETURNS void AS $$
+DECLARE
+    v mytype[];
+    w public.mytype[];
+    x "myType"[];
+    ok1 int[];
+    ok2 text[];
+    ok3 mytype;
+    n integer;
+BEGIN
+    SELECT a, b, c INTO v, w, n FROM t;
+END;
+$$ LANGUAGE plpgsql;
