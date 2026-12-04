@@ -23,8 +23,12 @@ my @GROUPS = (
 	'nodes/nodes', 'nodes/params', 'access/attnum', 'access/cmptype', 'c',
 	'postgres', 'postgres_ext', 'commands/vacuum', 'storage/block',
 	'access/sdir', 'mb/pg_wchar', '../backend/parser/gram',
-	'../backend/parser/gramparse',
+	'../backend/parser/gramparse', '../pl/plpgsql/src/plpgsql',
 );
+
+# Headers whose structs are not nodes (so unknown to gen_node_support.pl) and
+# are parsed from the header text instead
+my @PLAIN_STRUCT_GROUPS = ('../pl/plpgsql/src/plpgsql');
 
 # Typedefs of basic types that are of no interest
 my @IGNORE_TYPEDEFS = qw(varlena IntArray nameData bool sig_atomic_t size_t varatt_indirect);
@@ -68,6 +72,42 @@ sub struct_defs
 	};
 	$defs{'nodes/pg_list'} =
 	  { List => { fields => [ { name => 'items', c_type => '[]Node' } ] } };
+
+	foreach my $group (@PLAIN_STRUCT_GROUPS)
+	{
+		$defs{$group} = plain_struct_defs($ctx, $group);
+	}
+
+	return \%defs;
+}
+
+# Struct definitions (typedef struct X { ... } X;) of a header that is not
+# part of the node tree. Fields that are function pointers are skipped.
+sub plain_struct_defs
+{
+	my ($ctx, $group) = @_;
+	my %defs;
+	my $content = LibpgQuery::NodeSupport::Enums::read_without_comments(
+		"$ctx->{srcdir}/src/include/$group.h");
+
+	while ($content =~ /^typedef struct (\w+)\s*\{(.*?)^\}\s*(\w+);/msg)
+	{
+		my ($tag, $body, $name) = ($1, $2, $3);
+		my @fields;
+
+		foreach my $decl (split /;/, $body)
+		{
+			$decl =~ s/^\s+|\s+$//g;
+			next if $decl eq '' or $decl =~ /\(/;
+			$decl =~ s/^struct\s+//;
+			$decl =~ /^(.+?)\s*(\**)\s*(\w+)\s*((?:\[[^\]]*\])*)$/s
+			  or die "could not parse field \"$decl\" of $name in $group.h\n";
+			my ($type, $stars, $field, $dims) = ($1, $2, $3, $4);
+			$type =~ s/\s+/ /g;
+			push @fields, { name => $field, c_type => "$type$stars$dims" };
+		}
+		$defs{$name} = { fields => \@fields };
+	}
 
 	return \%defs;
 }

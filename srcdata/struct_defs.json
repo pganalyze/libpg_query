@@ -1,4 +1,1689 @@
 {
+   "../pl/plpgsql/src/plpgsql" : {
+      "PLcword" : {
+         "fields" : [
+            {
+               "c_type" : "List*",
+               "name" : "idents"
+            }
+         ]
+      },
+      "PLpgSQL_case_when" : {
+         "fields" : [
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "expr"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "stmts"
+            }
+         ]
+      },
+      "PLpgSQL_condition" : {
+         "fields" : [
+            {
+               "c_type" : "int",
+               "name" : "sqlerrstate"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "condname"
+            },
+            {
+               "c_type" : "PLpgSQL_condition*",
+               "name" : "next"
+            }
+         ]
+      },
+      "PLpgSQL_datum" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_datum_type",
+               "name" : "dtype"
+            },
+            {
+               "c_type" : "int",
+               "name" : "dno"
+            }
+         ]
+      },
+      "PLpgSQL_diag_item" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_getdiag_kind",
+               "name" : "kind"
+            },
+            {
+               "c_type" : "int",
+               "name" : "target"
+            }
+         ]
+      },
+      "PLpgSQL_exception" : {
+         "fields" : [
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "PLpgSQL_condition*",
+               "name" : "conditions"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "action"
+            }
+         ]
+      },
+      "PLpgSQL_exception_block" : {
+         "fields" : [
+            {
+               "c_type" : "int",
+               "name" : "sqlstate_varno"
+            },
+            {
+               "c_type" : "int",
+               "name" : "sqlerrm_varno"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "exc_list"
+            }
+         ]
+      },
+      "PLpgSQL_execstate" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_function*",
+               "name" : "func"
+            },
+            {
+               "c_type" : "TriggerData*",
+               "name" : "trigdata"
+            },
+            {
+               "c_type" : "EventTriggerData*",
+               "name" : "evtrigdata"
+            },
+            {
+               "c_type" : "Datum",
+               "name" : "retval"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "retisnull"
+            },
+            {
+               "c_type" : "Oid",
+               "name" : "rettype"
+            },
+            {
+               "c_type" : "Oid",
+               "name" : "fn_rettype"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "retistuple"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "retisset"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "readonly_func"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "atomic"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "exitlabel"
+            },
+            {
+               "c_type" : "ErrorData*",
+               "name" : "cur_error"
+            },
+            {
+               "c_type" : "Tuplestorestate*",
+               "name" : "tuple_store"
+            },
+            {
+               "c_type" : "TupleDesc",
+               "name" : "tuple_store_desc"
+            },
+            {
+               "c_type" : "MemoryContext",
+               "name" : "tuple_store_cxt"
+            },
+            {
+               "c_type" : "ResourceOwner",
+               "name" : "tuple_store_owner"
+            },
+            {
+               "c_type" : "ReturnSetInfo*",
+               "name" : "rsi"
+            },
+            {
+               "c_type" : "int",
+               "name" : "found_varno"
+            },
+            {
+               "c_type" : "int",
+               "name" : "ndatums"
+            },
+            {
+               "c_type" : "PLpgSQL_datum**",
+               "name" : "datums"
+            },
+            {
+               "c_type" : "MemoryContext",
+               "name" : "datum_context"
+            },
+            {
+               "c_type" : "ParamListInfo",
+               "name" : "paramLI"
+            },
+            {
+               "c_type" : "EState*",
+               "name" : "simple_eval_estate"
+            },
+            {
+               "c_type" : "ResourceOwner",
+               "name" : "simple_eval_resowner"
+            },
+            {
+               "c_type" : "ResourceOwner",
+               "name" : "procedure_resowner"
+            },
+            {
+               "c_type" : "HTAB*",
+               "name" : "cast_hash"
+            },
+            {
+               "c_type" : "MemoryContext",
+               "name" : "stmt_mcontext"
+            },
+            {
+               "c_type" : "MemoryContext",
+               "name" : "stmt_mcontext_parent"
+            },
+            {
+               "c_type" : "SPITupleTable*",
+               "name" : "eval_tuptable"
+            },
+            {
+               "c_type" : "uint64",
+               "name" : "eval_processed"
+            },
+            {
+               "c_type" : "ExprContext*",
+               "name" : "eval_econtext"
+            },
+            {
+               "c_type" : "PLpgSQL_stmt*",
+               "name" : "err_stmt"
+            },
+            {
+               "c_type" : "PLpgSQL_variable*",
+               "name" : "err_var"
+            },
+            {
+               "c_type" : "const char*",
+               "name" : "err_text"
+            },
+            {
+               "c_type" : "void*",
+               "name" : "plugin_info"
+            }
+         ]
+      },
+      "PLpgSQL_expr" : {
+         "fields" : [
+            {
+               "c_type" : "char*",
+               "name" : "query"
+            },
+            {
+               "c_type" : "RawParseMode",
+               "name" : "parseMode"
+            },
+            {
+               "c_type" : "PLpgSQL_function*",
+               "name" : "func"
+            },
+            {
+               "c_type" : "PLpgSQL_nsitem*",
+               "name" : "ns"
+            },
+            {
+               "c_type" : "int",
+               "name" : "target_param"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "target_is_local"
+            },
+            {
+               "c_type" : "SPIPlanPtr",
+               "name" : "plan"
+            },
+            {
+               "c_type" : "Bitmapset*",
+               "name" : "paramnos"
+            },
+            {
+               "c_type" : "Expr*",
+               "name" : "expr_simple_expr"
+            },
+            {
+               "c_type" : "Oid",
+               "name" : "expr_simple_type"
+            },
+            {
+               "c_type" : "int32",
+               "name" : "expr_simple_typmod"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "expr_simple_mutable"
+            },
+            {
+               "c_type" : "PLpgSQL_rwopt",
+               "name" : "expr_rwopt"
+            },
+            {
+               "c_type" : "Param*",
+               "name" : "expr_rw_param"
+            },
+            {
+               "c_type" : "CachedPlanSource*",
+               "name" : "expr_simple_plansource"
+            },
+            {
+               "c_type" : "CachedPlan*",
+               "name" : "expr_simple_plan"
+            },
+            {
+               "c_type" : "LocalTransactionId",
+               "name" : "expr_simple_plan_lxid"
+            },
+            {
+               "c_type" : "ExprState*",
+               "name" : "expr_simple_state"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "expr_simple_in_use"
+            },
+            {
+               "c_type" : "LocalTransactionId",
+               "name" : "expr_simple_lxid"
+            }
+         ]
+      },
+      "PLpgSQL_function" : {
+         "fields" : [
+            {
+               "c_type" : "CachedFunction",
+               "name" : "cfunc"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "fn_signature"
+            },
+            {
+               "c_type" : "Oid",
+               "name" : "fn_oid"
+            },
+            {
+               "c_type" : "PLpgSQL_trigtype",
+               "name" : "fn_is_trigger"
+            },
+            {
+               "c_type" : "Oid",
+               "name" : "fn_input_collation"
+            },
+            {
+               "c_type" : "MemoryContext",
+               "name" : "fn_cxt"
+            },
+            {
+               "c_type" : "Oid",
+               "name" : "fn_rettype"
+            },
+            {
+               "c_type" : "int",
+               "name" : "fn_rettyplen"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "fn_retbyval"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "fn_retistuple"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "fn_retisdomain"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "fn_retset"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "fn_readonly"
+            },
+            {
+               "c_type" : "char",
+               "name" : "fn_prokind"
+            },
+            {
+               "c_type" : "int",
+               "name" : "fn_nargs"
+            },
+            {
+               "c_type" : "int[FUNC_MAX_ARGS]",
+               "name" : "fn_argvarnos"
+            },
+            {
+               "c_type" : "int",
+               "name" : "out_param_varno"
+            },
+            {
+               "c_type" : "int",
+               "name" : "found_varno"
+            },
+            {
+               "c_type" : "int",
+               "name" : "new_varno"
+            },
+            {
+               "c_type" : "int",
+               "name" : "old_varno"
+            },
+            {
+               "c_type" : "PLpgSQL_resolve_option",
+               "name" : "resolve_option"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "print_strict_params"
+            },
+            {
+               "c_type" : "int",
+               "name" : "extra_warnings"
+            },
+            {
+               "c_type" : "int",
+               "name" : "extra_errors"
+            },
+            {
+               "c_type" : "int",
+               "name" : "ndatums"
+            },
+            {
+               "c_type" : "PLpgSQL_datum**",
+               "name" : "datums"
+            },
+            {
+               "c_type" : "Size",
+               "name" : "copiable_size"
+            },
+            {
+               "c_type" : "PLpgSQL_stmt_block*",
+               "name" : "action"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "nstatements"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "requires_procedure_resowner"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "has_exception_block"
+            },
+            {
+               "c_type" : "PLpgSQL_execstate*",
+               "name" : "cur_estate"
+            }
+         ]
+      },
+      "PLpgSQL_if_elsif" : {
+         "fields" : [
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "cond"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "stmts"
+            }
+         ]
+      },
+      "PLpgSQL_nsitem" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_nsitem_type",
+               "name" : "itemtype"
+            },
+            {
+               "c_type" : "int",
+               "name" : "itemno"
+            },
+            {
+               "c_type" : "PLpgSQL_nsitem*",
+               "name" : "prev"
+            },
+            {
+               "c_type" : "char[FLEXIBLE_ARRAY_MEMBER]",
+               "name" : "name"
+            }
+         ]
+      },
+      "PLpgSQL_plugin" : {
+         "fields" : []
+      },
+      "PLpgSQL_raise_option" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_raise_option_type",
+               "name" : "opt_type"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "expr"
+            }
+         ]
+      },
+      "PLpgSQL_rec" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_datum_type",
+               "name" : "dtype"
+            },
+            {
+               "c_type" : "int",
+               "name" : "dno"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "refname"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "isconst"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "notnull"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "default_val"
+            },
+            {
+               "c_type" : "PLpgSQL_type*",
+               "name" : "datatype"
+            },
+            {
+               "c_type" : "Oid",
+               "name" : "rectypeid"
+            },
+            {
+               "c_type" : "int",
+               "name" : "firstfield"
+            },
+            {
+               "c_type" : "ExpandedRecordHeader*",
+               "name" : "erh"
+            }
+         ]
+      },
+      "PLpgSQL_recfield" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_datum_type",
+               "name" : "dtype"
+            },
+            {
+               "c_type" : "int",
+               "name" : "dno"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "fieldname"
+            },
+            {
+               "c_type" : "int",
+               "name" : "recparentno"
+            },
+            {
+               "c_type" : "int",
+               "name" : "nextfield"
+            },
+            {
+               "c_type" : "uint64",
+               "name" : "rectupledescid"
+            },
+            {
+               "c_type" : "ExpandedRecordFieldInfo",
+               "name" : "finfo"
+            }
+         ]
+      },
+      "PLpgSQL_row" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_datum_type",
+               "name" : "dtype"
+            },
+            {
+               "c_type" : "int",
+               "name" : "dno"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "refname"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "isconst"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "notnull"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "default_val"
+            },
+            {
+               "c_type" : "TupleDesc",
+               "name" : "rowtupdesc"
+            },
+            {
+               "c_type" : "int",
+               "name" : "nfields"
+            },
+            {
+               "c_type" : "char**",
+               "name" : "fieldnames"
+            },
+            {
+               "c_type" : "int*",
+               "name" : "varnos"
+            }
+         ]
+      },
+      "PLpgSQL_stmt" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_assert" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "cond"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "message"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_assign" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "int",
+               "name" : "varno"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "expr"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_block" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "label"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "body"
+            },
+            {
+               "c_type" : "int",
+               "name" : "n_initvars"
+            },
+            {
+               "c_type" : "int*",
+               "name" : "initvarnos"
+            },
+            {
+               "c_type" : "PLpgSQL_exception_block*",
+               "name" : "exceptions"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_call" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "expr"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "is_call"
+            },
+            {
+               "c_type" : "PLpgSQL_variable*",
+               "name" : "target"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_case" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "t_expr"
+            },
+            {
+               "c_type" : "int",
+               "name" : "t_varno"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "case_when_list"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "have_else"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "else_stmts"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_close" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "int",
+               "name" : "curvar"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_commit" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "chain"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_dynexecute" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "query"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "into"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "strict"
+            },
+            {
+               "c_type" : "PLpgSQL_variable*",
+               "name" : "target"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "params"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_dynfors" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "label"
+            },
+            {
+               "c_type" : "PLpgSQL_variable*",
+               "name" : "var"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "body"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "query"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "params"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_execsql" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "sqlstmt"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "mod_stmt"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "mod_stmt_set"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "into"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "strict"
+            },
+            {
+               "c_type" : "PLpgSQL_variable*",
+               "name" : "target"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_exit" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "is_exit"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "label"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "cond"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_fetch" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "PLpgSQL_variable*",
+               "name" : "target"
+            },
+            {
+               "c_type" : "int",
+               "name" : "curvar"
+            },
+            {
+               "c_type" : "FetchDirection",
+               "name" : "direction"
+            },
+            {
+               "c_type" : "long",
+               "name" : "how_many"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "expr"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "is_move"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "returns_multiple_rows"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_forc" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "label"
+            },
+            {
+               "c_type" : "PLpgSQL_variable*",
+               "name" : "var"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "body"
+            },
+            {
+               "c_type" : "int",
+               "name" : "curvar"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "argquery"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_foreach_a" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "label"
+            },
+            {
+               "c_type" : "int",
+               "name" : "varno"
+            },
+            {
+               "c_type" : "int",
+               "name" : "slice"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "expr"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "body"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_fori" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "label"
+            },
+            {
+               "c_type" : "PLpgSQL_var*",
+               "name" : "var"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "lower"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "upper"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "step"
+            },
+            {
+               "c_type" : "int",
+               "name" : "reverse"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "body"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_forq" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "label"
+            },
+            {
+               "c_type" : "PLpgSQL_variable*",
+               "name" : "var"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "body"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_fors" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "label"
+            },
+            {
+               "c_type" : "PLpgSQL_variable*",
+               "name" : "var"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "body"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "query"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_getdiag" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "is_stacked"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "diag_items"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_if" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "cond"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "then_body"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "elsif_list"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "else_body"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_loop" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "label"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "body"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_open" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "int",
+               "name" : "curvar"
+            },
+            {
+               "c_type" : "int",
+               "name" : "cursor_options"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "argquery"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "query"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "dynquery"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "params"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_perform" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "expr"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_raise" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "int",
+               "name" : "elog_level"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "condname"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "message"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "params"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "options"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_return" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "expr"
+            },
+            {
+               "c_type" : "int",
+               "name" : "retvarno"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_return_next" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "expr"
+            },
+            {
+               "c_type" : "int",
+               "name" : "retvarno"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_return_query" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "query"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "dynquery"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "params"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_rollback" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "chain"
+            }
+         ]
+      },
+      "PLpgSQL_stmt_while" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_stmt_type",
+               "name" : "cmd_type"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "unsigned int",
+               "name" : "stmtid"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "label"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "cond"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "body"
+            }
+         ]
+      },
+      "PLpgSQL_type" : {
+         "fields" : [
+            {
+               "c_type" : "char*",
+               "name" : "typname"
+            },
+            {
+               "c_type" : "Oid",
+               "name" : "typoid"
+            },
+            {
+               "c_type" : "PLpgSQL_type_type",
+               "name" : "ttype"
+            },
+            {
+               "c_type" : "int16",
+               "name" : "typlen"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "typbyval"
+            },
+            {
+               "c_type" : "char",
+               "name" : "typtype"
+            },
+            {
+               "c_type" : "Oid",
+               "name" : "collation"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "typisarray"
+            },
+            {
+               "c_type" : "int32",
+               "name" : "atttypmod"
+            },
+            {
+               "c_type" : "TypeName*",
+               "name" : "origtypname"
+            },
+            {
+               "c_type" : "TypeCacheEntry*",
+               "name" : "tcache"
+            },
+            {
+               "c_type" : "uint64",
+               "name" : "tupdesc_id"
+            }
+         ]
+      },
+      "PLpgSQL_var" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_datum_type",
+               "name" : "dtype"
+            },
+            {
+               "c_type" : "int",
+               "name" : "dno"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "refname"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "isconst"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "notnull"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "default_val"
+            },
+            {
+               "c_type" : "PLpgSQL_type*",
+               "name" : "datatype"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "cursor_explicit_expr"
+            },
+            {
+               "c_type" : "int",
+               "name" : "cursor_explicit_argrow"
+            },
+            {
+               "c_type" : "int",
+               "name" : "cursor_options"
+            },
+            {
+               "c_type" : "Datum",
+               "name" : "value"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "isnull"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "freeval"
+            },
+            {
+               "c_type" : "PLpgSQL_promise_type",
+               "name" : "promise"
+            }
+         ]
+      },
+      "PLpgSQL_variable" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_datum_type",
+               "name" : "dtype"
+            },
+            {
+               "c_type" : "int",
+               "name" : "dno"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "refname"
+            },
+            {
+               "c_type" : "int",
+               "name" : "lineno"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "isconst"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "notnull"
+            },
+            {
+               "c_type" : "PLpgSQL_expr*",
+               "name" : "default_val"
+            }
+         ]
+      },
+      "PLwdatum" : {
+         "fields" : [
+            {
+               "c_type" : "PLpgSQL_datum*",
+               "name" : "datum"
+            },
+            {
+               "c_type" : "char*",
+               "name" : "ident"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "quoted"
+            },
+            {
+               "c_type" : "List*",
+               "name" : "idents"
+            }
+         ]
+      },
+      "PLword" : {
+         "fields" : [
+            {
+               "c_type" : "char*",
+               "name" : "ident"
+            },
+            {
+               "c_type" : "bool",
+               "name" : "quoted"
+            }
+         ]
+      }
+   },
    "nodes/parsenodes" : {
       "ATAlterConstraint" : {
          "fields" : [

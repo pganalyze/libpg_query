@@ -138,9 +138,13 @@ sub parse_header
 	my %constants = defined_constants($path);
 	my @enums;
 
-	while ($content =~ /(?:typedef\s+)?enum\s+(\w+)\s*\{(.*?)\}/sg)
+	while ($content =~ /(?:typedef\s+)?\benum\s*(\w*)\s*\{(.*?)\}(?:\s*(\w+)\s*;)?/sg)
 	{
-		my ($name, $body) = ($1, $2);
+		my ($name, $body) = ($1 || $3, $2);
+
+		# Anonymous enums (plain constants such as PLPGSQL_RC_OK) can not be
+		# referenced by type name
+		next unless defined $name && length $name;
 		my @members;
 		my %known = %constants;
 		my $previous = -1;

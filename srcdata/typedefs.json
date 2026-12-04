@@ -166,5 +166,9 @@
    {
       "new_type_name" : "pg_wchar",
       "source_type" : "unsigned int"
+   },
+   {
+      "new_type_name" : "yyscan_t",
+      "source_type" : "void"
    }
 ]
