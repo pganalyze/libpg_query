@@ -27,7 +27,8 @@ code for struct trees that are not nodes, such as PL/pgSQL's.
 
 Without --hook the script behaves exactly as before.
 ---
-diff --git a/src/backend/nodes/gen_node_support.pl b/src/backend/nodes/gen_node_support.pl--- a/src/backend/nodes/gen_node_support.pl
+diff --git a/src/backend/nodes/gen_node_support.pl b/src/backend/nodes/gen_node_support.pl
+--- a/src/backend/nodes/gen_node_support.pl
 +++ b/src/backend/nodes/gen_node_support.pl
 @@ -27,11 +27,31 @@
  use Catalog;    # for RenameTempFile
