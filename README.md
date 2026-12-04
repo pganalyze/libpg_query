@@ -238,6 +238,8 @@ See https://github.com/pganalyze/libpg_query/wiki/Fingerprinting for the full fi
 
 The output mirrors the structs of Postgres' `plpgsql.h`, with the fields set at compile time (runtime state is left out). Variables live in the function's `datums` array, and everything that refers to a variable does so by its index (`dno`) into that array, e.g. `varno`, `curvar`, `found_varno`, or `target_dno` and `var_dno` for the fields that are pointers in `plpgsql.h` (`-1` means none). SQL statements and expressions are kept as their query text in `PLpgSQL_expr.query`, with the parse mode (`parseMode`, absent for `0`) to pass to `pg_query_parse_opts` / `pg_query_parse_protobuf_opts` to parse them: expressions need it, since e.g. assignments are parsed with a special grammar entry point.
 
+Note that, unlike the output of `pg_query_parse`, PL/pgSQL parse trees currently do not support round-trip serialization: there is no reading the JSON or Protobuf output back into a parse tree, and no deparser that turns it back into PL/pgSQL source text.
+
 A [full example](https://github.com/pganalyze/libpg_query/blob/master/examples/simple_plpgsql.c) that parses a [PL/pgSQL](https://www.postgresql.org/docs/current/static/plpgsql.html) method looks like this (see [examples/simple_plpgsql_protobuf.c](https://github.com/pganalyze/libpg_query/blob/master/examples/simple_plpgsql_protobuf.c) for the Protobuf variant):
 
 ```c
