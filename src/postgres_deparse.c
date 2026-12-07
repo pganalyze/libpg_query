@@ -2691,7 +2691,7 @@ static void deparseFuncArgExpr(DeparseState *state, Node *node)
 	if (IsA(node, NamedArgExpr))
 	{
 		NamedArgExpr *named_arg_expr = castNode(NamedArgExpr, node);
-		deparseAppendStringInfoString(state, named_arg_expr->name);
+		deparseAppendStringInfoString(state, quote_identifier(named_arg_expr->name));
 		deparseAppendStringInfoString(state, " := ");
 		deparseExpr(state, (Node *) named_arg_expr->arg, DEPARSE_NODE_CONTEXT_A_EXPR);
 	}
@@ -3223,7 +3223,7 @@ static void deparseSelectStmt(DeparseState *state, SelectStmt *stmt, DeparseNode
 				{
 					WindowDef *window_def = castNode(WindowDef, lfirst(lc));
 					Assert(window_def->name != NULL);
-					deparseAppendStringInfoString(state, window_def->name);
+					deparseAppendStringInfoString(state, quote_identifier(window_def->name));
 					deparseAppendStringInfoString(state, " AS ");
 					deparseWindowDef(state, window_def);
 					if (lnext(stmt->windowClause, lc))
@@ -3775,7 +3775,7 @@ static void deparseFuncCall(DeparseState *state, FuncCall *func_call)
 	{
 		deparseAppendStringInfoString(state, "OVER ");
 		if (func_call->over->name)
-			deparseAppendStringInfoString(state, func_call->over->name);
+			deparseAppendStringInfoString(state, quote_identifier(func_call->over->name));
 		else
 			deparseWindowDef(state, func_call->over);
 	}
@@ -6271,7 +6271,7 @@ static void deparseFunctionParameter(DeparseState *state, FunctionParameter *fun
 
 	if (function_parameter->name != NULL)
 	{
-		deparseAppendStringInfoString(state, function_parameter->name);
+		deparseAppendStringInfoString(state, quote_identifier(function_parameter->name));
 		deparseAppendStringInfoChar(state, ' ');
 	}
 
@@ -7316,7 +7316,7 @@ static void deparseDropTableSpaceStmt(DeparseState *state, DropTableSpaceStmt *d
 	if (drop_table_space_stmt->missing_ok)
 		deparseAppendStringInfoString(state, "IF EXISTS ");
 
-	deparseAppendStringInfoString(state, drop_table_space_stmt->tablespacename);
+	deparseAppendStringInfoString(state, quote_identifier(drop_table_space_stmt->tablespacename));
 }
 
 static void deparseAlterObjectDependsStmt(DeparseState *state, AlterObjectDependsStmt *alter_object_depends_stmt)
@@ -7888,7 +7888,7 @@ static void deparseAlterTableMoveAllStmt(DeparseState *state, AlterTableMoveAllS
 	deparseAlterTableObjType(state, move_all_stmt->objtype);
 
 	deparseAppendStringInfoString(state, "ALL IN TABLESPACE ");
-	deparseAppendStringInfoString(state, move_all_stmt->orig_tablespacename);
+	deparseAppendStringInfoString(state, quote_identifier(move_all_stmt->orig_tablespacename));
 	deparseAppendStringInfoChar(state, ' ');
 
 	if (move_all_stmt->roles)
@@ -7899,7 +7899,7 @@ static void deparseAlterTableMoveAllStmt(DeparseState *state, AlterTableMoveAllS
 	}
 
 	deparseAppendStringInfoString(state, "SET TABLESPACE ");
-	deparseAppendStringInfoString(state, move_all_stmt->new_tablespacename);
+	deparseAppendStringInfoString(state, quote_identifier(move_all_stmt->new_tablespacename));
 	deparseAppendStringInfoChar(state, ' ');
 
 	if (move_all_stmt->nowait)
@@ -10757,7 +10757,7 @@ static void deparseStatsElem(DeparseState *state, StatsElem *stats_elem)
 {
 	// only one of stats_elem->name or stats_elem->expr can be non-null
 	if (stats_elem->name)
-		deparseAppendStringInfoString(state, stats_elem->name);
+		deparseAppendStringInfoString(state, quote_identifier(stats_elem->name));
 	else if (stats_elem->expr)
 	{
 		deparseAppendStringInfoChar(state, '(');
@@ -11043,7 +11043,7 @@ static void deparseDropSubscriptionStmt(DeparseState *state, DropSubscriptionStm
 	if (drop_subscription_stmt->missing_ok)
 		deparseAppendStringInfoString(state, "IF EXISTS ");
 
-	deparseAppendStringInfoString(state, drop_subscription_stmt->subname);
+	deparseAppendStringInfoString(state, quote_identifier(drop_subscription_stmt->subname));
 }
 
 static void deparseCallStmt(DeparseState *state, CallStmt *call_stmt)
@@ -11703,7 +11703,7 @@ static void deparseJsonObjectAgg(DeparseState *state, JsonObjectAgg *json_object
 		struct WindowDef *over = json_object_agg->constructor->over;
 		deparseAppendStringInfoString(state, "OVER ");
 		if (over->name)
-			deparseAppendStringInfoString(state, over->name);
+			deparseAppendStringInfoString(state, quote_identifier(over->name));
 		else
 			deparseWindowDef(state, over);
 	}
@@ -11740,7 +11740,7 @@ static void deparseJsonArrayAgg(DeparseState *state, JsonArrayAgg *json_array_ag
 		struct WindowDef *over = json_array_agg->constructor->over;
 		deparseAppendStringInfoString(state, "OVER ");
 		if (over->name)
-			deparseAppendStringInfoString(state, over->name);
+			deparseAppendStringInfoString(state, quote_identifier(over->name));
 		else
 			deparseWindowDef(state, over);
 	}

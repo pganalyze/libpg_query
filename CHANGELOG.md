@@ -24,6 +24,11 @@ All versions are tagged by the major Postgres version, plus a minor/patch versio
     (e.g. Query.queryId, Var.varnosyn) and fixes several wrong enum values
     (e.g. AggSplit, ScanDirection). Comments and non-node structs are no
     longer included, and the JSON formatting has changed.
+* Deparser: Quote function parameter names and named call arguments
+  - Names that need quoting (keywords, upper case letters, spaces) were written
+    as is, which produced invalid SQL or folded the name to lower case. Window
+    names, tablespace and subscription names in DROP and ALTER TABLE ALL IN
+    TABLESPACE, and column names in CREATE STATISTICS are quoted the same way.
 
 ## 18.1.0     2026-09-30
 
