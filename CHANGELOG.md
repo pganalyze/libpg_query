@@ -29,6 +29,24 @@ All versions are tagged by the major Postgres version, plus a minor/patch versio
     as is, which produced invalid SQL or folded the name to lower case. Window
     names, tablespace and subscription names in DROP and ALTER TABLE ALL IN
     TABLESPACE, and column names in CREATE STATISTICS are quoted the same way.
+* **Breaking change:** PL/pgSQL parse trees are now generated from Postgres' plpgsql.h, and can be output as Protobuf
+  - The new `pg_query_parse_plpgsql_protobuf` returns the trees as a
+    `PLpgSQLParseResult` Protobuf message
+  - The JSON returned by `pg_query_parse_plpgsql` changes to match the proto3
+    JSON mapping of that message: the top level is
+    `{"version":N,"functions":[...]}`, each entry of `functions` is
+    `{"function":{...},"stmt_location":N,"stmt_len":N}` (locating its CREATE
+    FUNCTION / DO statement, and without `function` if that is not written in
+    PL/pgSQL, instead of an empty function), variables are referenced by their index
+    into `datums` instead of being inlined (e.g. `target_dno`; `-1` means none,
+    and since zero values are omitted, an absent key means variable `0`),
+    only statements and datums are wrapped in their type name, enums are
+    output as their names, and all compile-time fields are included (e.g.
+    `retvarno`, previously lost)
+  - Functions with a SQL-standard body and no `LANGUAGE` (e.g.
+    `CREATE FUNCTION f() RETURNS int RETURN 1`) are now treated as SQL
+    functions, instead of failing with "inline SQL function body only valid
+    for language SQL"
 
 ## 18.1.0     2026-09-30
 

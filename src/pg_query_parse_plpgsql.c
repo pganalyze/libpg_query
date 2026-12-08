@@ -2,8 +2,10 @@
 
 #include "pg_query.h"
 #include "pg_query_internal.h"
-#include "pg_query_json_plpgsql.h"
+#include "pg_query_outfuncs.h"
 #include "pg_query_proctup_attrs.h"
+
+#include "plpgsql.h"
 
 #include <assert.h>
 
@@ -145,8 +147,9 @@ static PLpgSQL_function *compile_do_stmt(DoStmt* stmt)
 				(errcode(ERRCODE_SYNTAX_ERROR),
 				 errmsg("no inline code specified")));
 
+	/* Not a PL/pgSQL block, so there is nothing to compile */
 	if(strcmp(language, "plpgsql") != 0) {
-		return (PLpgSQL_function *) palloc0(sizeof(PLpgSQL_function));
+		return NULL;
 	}
 	return plpgsql_compile_inline(proc_source);
 
@@ -404,7 +407,7 @@ compile_create_function_stmt_via_callback(CreateFunctionStmt *stmt)
 	TriggerData triggerData = {0};
 	EventTriggerData eventTriggerData = {0};
 	char	   *proc_source = NULL;
-	char	   *language = "plpgsql";
+	char	   *language = NULL;
 	bool		is_dml_trigger;
 	bool		is_event_trigger;
 
@@ -424,8 +427,18 @@ compile_create_function_stmt_via_callback(CreateFunctionStmt *stmt)
 		}
 	}
 
+	/*
+	 * Like upstream CreateFunction, a function with a SQL-standard body
+	 * (RETURN ... / BEGIN ATOMIC ... END) is a SQL function unless it says
+	 * otherwise. Unlike upstream, the language otherwise defaults to PL/pgSQL
+	 * instead of being required.
+	 */
+	if (language == NULL)
+		language = stmt->sql_body != NULL ? "sql" : "plpgsql";
+
+	/* Not a PL/pgSQL function, so there is nothing to compile */
 	if (strcmp(language, "plpgsql") != 0)
-		return (PLpgSQL_function *) palloc0(sizeof(PLpgSQL_function));
+		return NULL;
 
 	/* Mirrors the checks in upstream interpret_AS_clause */
 	if (stmt->sql_body == NULL && proc_source == NULL)
@@ -517,6 +530,8 @@ PgQueryInternalPlpgsqlFuncAndError pg_query_raw_parse_plpgsql(Node* stmt)
 typedef struct plStmts
 {
 	Node **stmts;
+	RawStmt **raw_stmts;	/* the top-level statement each of stmts is (part of) */
+	RawStmt *cur_raw_stmt;
 	int stmts_buf_size;
 	int stmts_count;
 } plStmts;
@@ -534,10 +549,13 @@ static bool stmts_walker(Node *node, plStmts *state)
 		{
 			state->stmts_buf_size *= 2;
 			state->stmts = (Node**) repalloc(state->stmts, state->stmts_buf_size * sizeof(Node*));
+			state->raw_stmts = (RawStmt**) repalloc(state->raw_stmts, state->stmts_buf_size * sizeof(RawStmt*));
 		}
 		state->stmts[state->stmts_count] = (Node *) node;
+		state->raw_stmts[state->stmts_count] = state->cur_raw_stmt;
 		state->stmts_count++;
 	} else if (IsA(node, RawStmt)) {
+		state->cur_raw_stmt = (RawStmt *) node;
 		return stmts_walker((Node *) ((RawStmt *) node)->stmt, state);
 	}
 
@@ -556,81 +574,192 @@ static bool stmts_walker(Node *node, plStmts *state)
 	return result;
 }
 
-PgQueryPlpgsqlParseResult pg_query_parse_plpgsql(const char* input)
-{
-	MemoryContext ctx = NULL;
-	PgQueryPlpgsqlParseResult result = {0};
-	PgQueryInternalParsetreeAndError parse_result;
-	plStmts statements;
-	size_t i;
+typedef struct {
+	List	   *funcs;			/* PgQueryPlpgsqlRawFunction *, one per CREATE FUNCTION / DO statement */
+	PgQueryError *error;
+} PgQueryInternalPlpgsqlFuncsAndError;
 
-	ctx = pg_query_enter_memory_context();
+/*
+ * Frees compiled functions. This is required even though we are inside a
+ * libpg_query memory context: on success, plpgsql_compile_callback reparents
+ * the function's memory context to CacheMemoryContext (which libpg_query never
+ * creates, so it becomes a root context), and that outlives
+ * pg_query_exit_memory_context().
+ */
+static void
+free_plpgsql_funcs(List *funcs)
+{
+	ListCell   *lc;
+
+	foreach(lc, funcs)
+	{
+		PgQueryPlpgsqlRawFunction *raw_func = (PgQueryPlpgsqlRawFunction *) lfirst(lc);
+
+		if (raw_func->func != NULL)
+			plpgsql_free_function_memory(raw_func->func);
+	}
+}
+
+/*
+ * Compiles the PL/pgSQL function bodies in the input. The caller must free the
+ * returned functions with free_plpgsql_funcs(), after producing its output
+ * (the protobuf output references the functions' strings directly).
+ */
+static PgQueryInternalPlpgsqlFuncsAndError
+pg_query_parse_plpgsql_internal(const char *input)
+{
+	PgQueryInternalPlpgsqlFuncsAndError result = {0};
+	PgQueryInternalParsetreeAndError parse_result;
+	plStmts		statements;
+	int			i;
 
 	parse_result = pg_query_raw_parse(input, PG_QUERY_PARSE_DEFAULT);
-	result.error = parse_result.error;
-	if (result.error != NULL) {
-		pg_query_exit_memory_context(ctx);
+	free(parse_result.stderr_buffer);
+	if (parse_result.error != NULL)
+	{
+		result.error = parse_result.error;
 		return result;
 	}
 
 	statements.stmts_buf_size = 100;
-	statements.stmts = (Node**) palloc(statements.stmts_buf_size * sizeof(Node*));
+	statements.stmts = (Node **) palloc(statements.stmts_buf_size * sizeof(Node *));
+	statements.raw_stmts = (RawStmt **) palloc(statements.stmts_buf_size * sizeof(RawStmt *));
+	statements.cur_raw_stmt = NULL;
 	statements.stmts_count = 0;
 
-	stmts_walker((Node*) parse_result.tree, &statements);
+	stmts_walker((Node *) parse_result.tree, &statements);
 
-	if (statements.stmts_count == 0) {
-		result.plpgsql_funcs = strdup("[]");
-		free(parse_result.stderr_buffer);
-		pg_query_exit_memory_context(ctx);
-		return result;
-	}
-
-	result.plpgsql_funcs = strdup("[\n");
-
-	for (i = 0; i < statements.stmts_count; i++) {
+	for (i = 0; i < statements.stmts_count; i++)
+	{
 		PgQueryInternalPlpgsqlFuncAndError func_and_error;
+		PgQueryPlpgsqlRawFunction *raw_func;
 
 		func_and_error = pg_query_raw_parse_plpgsql(statements.stmts[i]);
 
-		// These are all malloc-ed and will survive exiting the memory context, the caller is responsible to free them now
-		result.error = func_and_error.error;
-
-		if (result.error != NULL) {
-			free(parse_result.stderr_buffer);
-			pg_query_exit_memory_context(ctx);
+		if (func_and_error.error != NULL)
+		{
+			free_plpgsql_funcs(result.funcs);
+			result.funcs = NIL;
+			result.error = func_and_error.error;
 			return result;
 		}
 
-		if (func_and_error.func != NULL) {
-			char *func_json;
-			char *new_out;
-			size_t new_out_len;
-
-			func_json = plpgsqlToJSON(func_and_error.func);
-			plpgsql_free_function_memory(func_and_error.func);
-
-			new_out_len = strlen(result.plpgsql_funcs) + strlen(func_json) + 3;
-			new_out = malloc(new_out_len);
-			int n = snprintf(new_out, new_out_len, "%s%s,\n", result.plpgsql_funcs, func_json);
-			if (n < 0 || n >= new_out_len) {
-				PgQueryError* error = malloc(sizeof(PgQueryError));
-				error->message = strdup("Failed to output PL/pgSQL functions due to snprintf failure");
-				result.error = error;
-			} else {
-				free(result.plpgsql_funcs);
-				result.plpgsql_funcs = new_out;
-			}
-
-			pfree(func_json);
+		/*
+		 * Statements that are not PL/pgSQL (func is NULL) are kept, so there
+		 * is one entry per CREATE FUNCTION / DO statement of the input
+		 */
+		raw_func = (PgQueryPlpgsqlRawFunction *) palloc0(sizeof(PgQueryPlpgsqlRawFunction));
+		raw_func->func = func_and_error.func;
+		if (statements.raw_stmts[i] != NULL)
+		{
+			raw_func->stmt_location = statements.raw_stmts[i]->stmt_location;
+			raw_func->stmt_len = statements.raw_stmts[i]->stmt_len;
 		}
+		result.funcs = lappend(result.funcs, raw_func);
 	}
 
-	result.plpgsql_funcs[strlen(result.plpgsql_funcs) - 2] = '\n';
-	result.plpgsql_funcs[strlen(result.plpgsql_funcs) - 1] = ']';
+	return result;
+}
 
-	free(parse_result.stderr_buffer);
+/* Turns the error caught by PG_CATCH into a PgQueryError (must be called inside PG_CATCH) */
+static PgQueryError *
+pg_query_plpgsql_catch_error(MemoryContext ctx)
+{
+	ErrorData  *error_data;
+	PgQueryError *error;
+
+	MemoryContextSwitchTo(ctx);
+	error_data = CopyErrorData();
+
+	// Note: This is intentionally malloc so exiting the memory context doesn't free this
+	error = malloc(sizeof(PgQueryError));
+	error->message   = strdup(error_data->message);
+	error->filename  = strdup(error_data->filename);
+	error->funcname  = strdup(error_data->funcname);
+	error->context   = NULL;
+	error->lineno    = error_data->lineno;
+	error->cursorpos = error_data->cursorpos;
+
+	FlushErrorState();
+
+	return error;
+}
+
+/*
+ * Shared control flow of pg_query_parse_plpgsql() and
+ * pg_query_parse_plpgsql_protobuf(): compiles the functions in the input and
+ * passes them to output_func, which stores its (malloc-ed) result in out.
+ *
+ * Returns the error, if any. It is malloc-ed and survives exiting the memory
+ * context, so the caller is responsible for freeing it.
+ */
+static PgQueryError *
+pg_query_parse_plpgsql_with_output(const char *input,
+								   void (*output_func) (List *funcs, void *out),
+								   void *out)
+{
+	MemoryContext ctx;
+	PgQueryInternalPlpgsqlFuncsAndError funcs_and_error;
+	PgQueryError *error;
+
+	ctx = pg_query_enter_memory_context();
+
+	funcs_and_error = pg_query_parse_plpgsql_internal(input);
+	error = funcs_and_error.error;
+
+	if (error == NULL)
+	{
+		/*
+		 * Serializing walks the trees recursively and may throw (e.g. "stack
+		 * depth limit exceeded"), so it needs its own error handling.
+		 */
+		PG_TRY();
+		{
+			output_func(funcs_and_error.funcs, out);
+		}
+		PG_CATCH();
+		{
+			error = pg_query_plpgsql_catch_error(ctx);
+		}
+		PG_END_TRY();
+
+		free_plpgsql_funcs(funcs_and_error.funcs);
+	}
+
 	pg_query_exit_memory_context(ctx);
+
+	return error;
+}
+
+static void
+pg_query_plpgsql_output_json(List *funcs, void *out)
+{
+	char	   *json = pg_query_plpgsql_to_json(funcs);
+
+	*(char **) out = strdup(json);
+	pfree(json);
+}
+
+static void
+pg_query_plpgsql_output_protobuf(List *funcs, void *out)
+{
+	*(PgQueryProtobuf *) out = pg_query_plpgsql_to_protobuf(funcs);
+}
+
+PgQueryPlpgsqlParseResult pg_query_parse_plpgsql(const char* input)
+{
+	PgQueryPlpgsqlParseResult result = {0};
+
+	result.error = pg_query_parse_plpgsql_with_output(input, pg_query_plpgsql_output_json, &result.plpgsql_funcs);
+
+	return result;
+}
+
+PgQueryPlpgsqlProtobufParseResult pg_query_parse_plpgsql_protobuf(const char* input)
+{
+	PgQueryPlpgsqlProtobufParseResult result = {0};
+
+	result.error = pg_query_parse_plpgsql_with_output(input, pg_query_plpgsql_output_protobuf, &result.parse_tree);
 
 	return result;
 }
@@ -642,4 +771,13 @@ void pg_query_free_plpgsql_parse_result(PgQueryPlpgsqlParseResult result)
 	}
 
 	free(result.plpgsql_funcs);
+}
+
+void pg_query_free_plpgsql_protobuf_parse_result(PgQueryPlpgsqlProtobufParseResult result)
+{
+	if (result.error) {
+		pg_query_free_error(result.error);
+	}
+
+	free(result.parse_tree.data);
 }
