@@ -38,7 +38,8 @@ All versions are tagged by the major Postgres version, plus a minor/patch versio
     `{"function":{...},"stmt_location":N,"stmt_len":N}` (locating its CREATE
     FUNCTION / DO statement, and without `function` if that is not written in
     PL/pgSQL, instead of an empty function), variables are referenced by their index
-    into `datums` instead of being inlined (e.g. `target_dno`, `-1` for none),
+    into `datums` instead of being inlined (e.g. `target_dno`; `-1` means none,
+    and since zero values are omitted, an absent key means variable `0`),
     only statements and datums are wrapped in their type name, enums are
     output as their names, and all compile-time fields are included (e.g.
     `retvarno`, previously lost)

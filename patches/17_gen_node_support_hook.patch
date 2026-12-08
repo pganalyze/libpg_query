@@ -32,14 +32,14 @@ diff --git a/src/backend/nodes/gen_node_support.pl b/src/backend/nodes/gen_node_
 +++ b/src/backend/nodes/gen_node_support.pl
 @@ -27,11 +27,31 @@
  use Catalog;    # for RenameTempFile
-
+ 
 +use Cwd qw(realpath);
 +
  my $output_path = '.';
 +my $hook_file = '';
 +my $hook_outdir = '';
 +my @hook_extra_inputs;
-
+ 
 -GetOptions('outdir:s' => \$output_path)
 +GetOptions(
 +	'outdir:s' => \$output_path,
@@ -47,9 +47,9 @@ diff --git a/src/backend/nodes/gen_node_support.pl b/src/backend/nodes/gen_node_
 +	'hook-outdir:s' => \$hook_outdir,
 +	'hook-extra-input:s' => \@hook_extra_inputs)
    or die "$0: wrong arguments";
-
+ 
 +$hook_outdir = $output_path if $hook_outdir eq '';
-
+ 
 +# Source tree root, passed to the hook and used to name its extra inputs
 +my $srcdir = realpath("$FindBin::RealBin/../../..");
 +
@@ -77,7 +77,7 @@ diff --git a/src/backend/nodes/gen_node_support.pl b/src/backend/nodes/gen_node_
  	my $subline;
 @@ -211,12 +233,22 @@
  	open my $ifh, '<', $infile or die "could not open \"$infile\": $!";
-
+ 
  	# now shorten filename for use below
 -	$infile =~ s!.*src/include/!!;
 +	if ($is_extra)
