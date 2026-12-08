@@ -450,5 +450,14 @@ const char* tests[] = {
   "CREATE TABLE my_table (created_at int NOT NULL DEFAULT 1 + 2)",
   "/* Comment 1 */ SELECT 1; /* Comment 2 */ SELECT 2",
   "ALTER TABLE ONLY public.api_keys ADD CONSTRAINT api_keys_value_unique UNIQUE (value)",
+  "CREATE FUNCTION f(\"limit\" int, \"Foo\" int, \"a b\" int) RETURNS int LANGUAGE sql AS $$SELECT 1$$",
+  "CREATE FUNCTION f() RETURNS TABLE (\"group\" text, \"Bar\" int) LANGUAGE sql AS $$SELECT 1$$",
+  "DROP FUNCTION f(\"limit\" int, \"Foo\" int)",
+  "SELECT f(\"limit\" := 1, \"Foo\" := 2, \"a b\" := 3)",
+  "SELECT sum(a) OVER \"W\", JSON_ARRAYAGG(a) OVER \"W\", JSON_OBJECTAGG(a: b) OVER \"W\" FROM t WINDOW \"W\" AS (ORDER BY a)",
+  "DROP TABLESPACE \"My Space\"",
+  "ALTER TABLE ALL IN TABLESPACE \"Old\" SET TABLESPACE \"New\"",
+  "DROP SUBSCRIPTION \"My Sub\"",
+  "CREATE STATISTICS s ON \"A\", \"b c\" FROM t",
   NULL // Trailing NULL to tell the test runner we're done.
 };
