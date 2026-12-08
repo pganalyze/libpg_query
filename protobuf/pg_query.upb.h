@@ -1118,6 +1118,10 @@ typedef struct pg_query_PLpgSQLParseResult {
   upb_Message UPB_PRIVATE(base);
 } pg_query_PLpgSQLParseResult;
 
+typedef struct pg_query_PLpgSQLRawFunction {
+  upb_Message UPB_PRIVATE(base);
+} pg_query_PLpgSQLRawFunction;
+
 typedef struct pg_query_PLpgSQL_function {
   upb_Message UPB_PRIVATE(base);
 } pg_query_PLpgSQL_function;
@@ -70715,14 +70719,14 @@ UPB_INLINE void pg_query_PLpgSQLParseResult_clear_functions(pg_query_PLpgSQLPars
   const upb_MiniTableField field = {2, UPB_SIZE(12, 16), 0, 3, 11, (int)kUpb_FieldMode_Array | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)};
   upb_Message_ClearBaseField(UPB_UPCAST(msg), &field);
 }
-UPB_INLINE const pg_query_PLpgSQL_function* const* pg_query_PLpgSQLParseResult_functions(const pg_query_PLpgSQLParseResult* msg,
+UPB_INLINE const pg_query_PLpgSQLRawFunction* const* pg_query_PLpgSQLParseResult_functions(const pg_query_PLpgSQLParseResult* msg,
                                                   size_t* size) {
   const upb_MiniTableField field = {2, UPB_SIZE(12, 16), 0, 3, 11, (int)kUpb_FieldMode_Array | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)};
-  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQL_0function_msg_init);
+  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQLRawFunction_msg_init);
   const upb_Array* arr = upb_Message_GetArray(UPB_UPCAST(msg), &field);
   if (arr) {
     if (size) *size = arr->UPB_PRIVATE(size);
-    return (const pg_query_PLpgSQL_function* const*)upb_Array_DataPtr(arr);
+    return (const pg_query_PLpgSQLRawFunction* const*)upb_Array_DataPtr(arr);
   } else {
     if (size) *size = 0;
     return NULL;
@@ -70733,7 +70737,7 @@ UPB_INLINE const pg_query_PLpgSQL_function* const* pg_query_PLpgSQLParseResult_f
 UPB_INLINE const upb_Array* _pg_query_PLpgSQLParseResult_functions_upb_array(
     const pg_query_PLpgSQLParseResult* msg, size_t* size) {
   const upb_MiniTableField field = {2, UPB_SIZE(12, 16), 0, 3, 11, (int)kUpb_FieldMode_Array | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)};
-  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQL_0function_msg_init);
+  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQLRawFunction_msg_init);
   const upb_Array* arr = upb_Message_GetArray(UPB_UPCAST(msg), &field);
   if (size) {
     *size = arr ? arr->UPB_PRIVATE(size) : 0;
@@ -70744,7 +70748,7 @@ UPB_INLINE const upb_Array* _pg_query_PLpgSQLParseResult_functions_upb_array(
 UPB_INLINE upb_Array* _pg_query_PLpgSQLParseResult_functions_mutable_upb_array(
     pg_query_PLpgSQLParseResult* msg, size_t* size, upb_Arena* arena) {
   const upb_MiniTableField field = {2, UPB_SIZE(12, 16), 0, 3, 11, (int)kUpb_FieldMode_Array | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)};
-  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQL_0function_msg_init);
+  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQLRawFunction_msg_init);
   upb_Array* arr = upb_Message_GetOrCreateMutableArray(UPB_UPCAST(msg),
                                                        &field, arena);
   if (size) {
@@ -70757,44 +70761,147 @@ UPB_INLINE void pg_query_PLpgSQLParseResult_set_version(pg_query_PLpgSQLParseRes
   const upb_MiniTableField field = {1, 8, 0, kUpb_NoSub, 5, (int)kUpb_FieldMode_Scalar | ((int)kUpb_FieldRep_4Byte << kUpb_FieldRep_Shift)};
   upb_Message_SetBaseField((upb_Message*)msg, &field, &value);
 }
-UPB_INLINE pg_query_PLpgSQL_function** pg_query_PLpgSQLParseResult_mutable_functions(pg_query_PLpgSQLParseResult* msg,
+UPB_INLINE pg_query_PLpgSQLRawFunction** pg_query_PLpgSQLParseResult_mutable_functions(pg_query_PLpgSQLParseResult* msg,
                                               size_t* size) {
   upb_MiniTableField field = {2, UPB_SIZE(12, 16), 0, 3, 11, (int)kUpb_FieldMode_Array | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)};
-  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQL_0function_msg_init);
+  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQLRawFunction_msg_init);
   upb_Array* arr = upb_Message_GetMutableArray(UPB_UPCAST(msg), &field);
   if (arr) {
     if (size) *size = arr->UPB_PRIVATE(size);
-    return (pg_query_PLpgSQL_function**)upb_Array_MutableDataPtr(arr);
+    return (pg_query_PLpgSQLRawFunction**)upb_Array_MutableDataPtr(arr);
   } else {
     if (size) *size = 0;
     return NULL;
   }
 }
 
-UPB_INLINE pg_query_PLpgSQL_function** pg_query_PLpgSQLParseResult_resize_functions(pg_query_PLpgSQLParseResult* msg,
+UPB_INLINE pg_query_PLpgSQLRawFunction** pg_query_PLpgSQLParseResult_resize_functions(pg_query_PLpgSQLParseResult* msg,
                                              size_t size,
                                              upb_Arena* arena) {
   upb_MiniTableField field = {2, UPB_SIZE(12, 16), 0, 3, 11, (int)kUpb_FieldMode_Array | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)};
-  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQL_0function_msg_init);
-  return (pg_query_PLpgSQL_function**)upb_Message_ResizeArrayUninitialized(
+  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQLRawFunction_msg_init);
+  return (pg_query_PLpgSQLRawFunction**)upb_Message_ResizeArrayUninitialized(
       UPB_UPCAST(msg), &field, size, arena);
 }
-UPB_INLINE struct pg_query_PLpgSQL_function* pg_query_PLpgSQLParseResult_add_functions(
+UPB_INLINE struct pg_query_PLpgSQLRawFunction* pg_query_PLpgSQLParseResult_add_functions(
     pg_query_PLpgSQLParseResult* msg, upb_Arena* arena) {
   upb_MiniTableField field = {2, UPB_SIZE(12, 16), 0, 3, 11, (int)kUpb_FieldMode_Array | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)};
-  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQL_0function_msg_init);
+  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQLRawFunction_msg_init);
   upb_Array* arr = upb_Message_GetOrCreateMutableArray(
       UPB_UPCAST(msg), &field, arena);
   if (!arr || !UPB_PRIVATE(_upb_Array_ResizeUninitialized)(
                   arr, arr->UPB_PRIVATE(size) + 1, arena)) {
     return NULL;
   }
-  struct pg_query_PLpgSQL_function* sub =
-      (struct pg_query_PLpgSQL_function*)_upb_Message_New(&pg_0query__PLpgSQL_0function_msg_init, arena);
+  struct pg_query_PLpgSQLRawFunction* sub =
+      (struct pg_query_PLpgSQLRawFunction*)_upb_Message_New(&pg_0query__PLpgSQLRawFunction_msg_init, arena);
   if (!arr || !sub) return NULL;
   UPB_PRIVATE(_upb_Array_Set)
   (arr, arr->UPB_PRIVATE(size) - 1, &sub, sizeof(sub));
   return sub;
+}
+
+/* pg_query.PLpgSQLRawFunction */
+UPB_INLINE pg_query_PLpgSQLRawFunction* pg_query_PLpgSQLRawFunction_new(upb_Arena* arena) {
+  return (pg_query_PLpgSQLRawFunction*)_upb_Message_New(&pg_0query__PLpgSQLRawFunction_msg_init, arena);
+}
+UPB_INLINE pg_query_PLpgSQLRawFunction* pg_query_PLpgSQLRawFunction_parse(const char* buf, size_t size,
+                                        upb_Arena* arena) {
+  pg_query_PLpgSQLRawFunction* ret = pg_query_PLpgSQLRawFunction_new(arena);
+  if (!ret) return NULL;
+  if (upb_Decode(buf, size, UPB_UPCAST(ret), &pg_0query__PLpgSQLRawFunction_msg_init, NULL, 0,
+                 arena) != kUpb_DecodeStatus_Ok) {
+    return NULL;
+  }
+  return ret;
+}
+UPB_INLINE pg_query_PLpgSQLRawFunction* pg_query_PLpgSQLRawFunction_parse_ex(
+    const char* buf, size_t size, const upb_ExtensionRegistry* extreg,
+    int options, upb_Arena* arena) {
+  pg_query_PLpgSQLRawFunction* ret = pg_query_PLpgSQLRawFunction_new(arena);
+  if (!ret) return NULL;
+  if (upb_Decode(buf, size, UPB_UPCAST(ret), &pg_0query__PLpgSQLRawFunction_msg_init, extreg,
+                 options, arena) != kUpb_DecodeStatus_Ok) {
+    return NULL;
+  }
+  return ret;
+}
+UPB_INLINE char* pg_query_PLpgSQLRawFunction_serialize(const pg_query_PLpgSQLRawFunction* msg,
+                                      upb_Arena* arena, size_t* len) {
+  char* ptr;
+  (void)upb_Encode(UPB_UPCAST(msg), &pg_0query__PLpgSQLRawFunction_msg_init, 0, arena, &ptr, len);
+  return ptr;
+}
+UPB_INLINE char* pg_query_PLpgSQLRawFunction_serialize_ex(const pg_query_PLpgSQLRawFunction* msg,
+                                         int options, upb_Arena* arena,
+                                         size_t* len) {
+  char* ptr;
+  (void)upb_Encode(UPB_UPCAST(msg), &pg_0query__PLpgSQLRawFunction_msg_init, options, arena, &ptr, len);
+  return ptr;
+}
+UPB_INLINE void pg_query_PLpgSQLRawFunction_clear_function(pg_query_PLpgSQLRawFunction* msg) {
+  const upb_MiniTableField field = {1, UPB_SIZE(12, 24), 64, UPB_SIZE(9, 10), 11, (int)kUpb_FieldMode_Scalar | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)};
+  upb_Message_ClearBaseField(UPB_UPCAST(msg), &field);
+}
+UPB_INLINE const pg_query_PLpgSQL_function* pg_query_PLpgSQLRawFunction_function(const pg_query_PLpgSQLRawFunction* msg) {
+  const pg_query_PLpgSQL_function* default_val = NULL;
+  const pg_query_PLpgSQL_function* ret;
+  const upb_MiniTableField field = {1, UPB_SIZE(12, 24), 64, UPB_SIZE(9, 10), 11, (int)kUpb_FieldMode_Scalar | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)};
+  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQL_0function_msg_init);
+  _upb_Message_GetNonExtensionField(UPB_UPCAST(msg), &field,
+                                    &default_val, &ret);
+  return ret;
+}
+UPB_INLINE bool pg_query_PLpgSQLRawFunction_has_function(const pg_query_PLpgSQLRawFunction* msg) {
+  const upb_MiniTableField field = {1, UPB_SIZE(12, 24), 64, UPB_SIZE(9, 10), 11, (int)kUpb_FieldMode_Scalar | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)};
+  return upb_Message_HasBaseField(UPB_UPCAST(msg), &field);
+}
+UPB_INLINE void pg_query_PLpgSQLRawFunction_clear_stmt_location(pg_query_PLpgSQLRawFunction* msg) {
+  const upb_MiniTableField field = {2, UPB_SIZE(16, 12), 0, kUpb_NoSub, 5, (int)kUpb_FieldMode_Scalar | ((int)kUpb_FieldRep_4Byte << kUpb_FieldRep_Shift)};
+  upb_Message_ClearBaseField(UPB_UPCAST(msg), &field);
+}
+UPB_INLINE int32_t pg_query_PLpgSQLRawFunction_stmt_location(const pg_query_PLpgSQLRawFunction* msg) {
+  int32_t default_val = (int32_t)0;
+  int32_t ret;
+  const upb_MiniTableField field = {2, UPB_SIZE(16, 12), 0, kUpb_NoSub, 5, (int)kUpb_FieldMode_Scalar | ((int)kUpb_FieldRep_4Byte << kUpb_FieldRep_Shift)};
+  _upb_Message_GetNonExtensionField(UPB_UPCAST(msg), &field,
+                                    &default_val, &ret);
+  return ret;
+}
+UPB_INLINE void pg_query_PLpgSQLRawFunction_clear_stmt_len(pg_query_PLpgSQLRawFunction* msg) {
+  const upb_MiniTableField field = {3, UPB_SIZE(20, 16), 0, kUpb_NoSub, 5, (int)kUpb_FieldMode_Scalar | ((int)kUpb_FieldRep_4Byte << kUpb_FieldRep_Shift)};
+  upb_Message_ClearBaseField(UPB_UPCAST(msg), &field);
+}
+UPB_INLINE int32_t pg_query_PLpgSQLRawFunction_stmt_len(const pg_query_PLpgSQLRawFunction* msg) {
+  int32_t default_val = (int32_t)0;
+  int32_t ret;
+  const upb_MiniTableField field = {3, UPB_SIZE(20, 16), 0, kUpb_NoSub, 5, (int)kUpb_FieldMode_Scalar | ((int)kUpb_FieldRep_4Byte << kUpb_FieldRep_Shift)};
+  _upb_Message_GetNonExtensionField(UPB_UPCAST(msg), &field,
+                                    &default_val, &ret);
+  return ret;
+}
+
+UPB_INLINE void pg_query_PLpgSQLRawFunction_set_function(pg_query_PLpgSQLRawFunction* msg, pg_query_PLpgSQL_function* value) {
+  const upb_MiniTableField field = {1, UPB_SIZE(12, 24), 64, UPB_SIZE(9, 10), 11, (int)kUpb_FieldMode_Scalar | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)};
+  UPB_PRIVATE(_upb_MiniTable_StrongReference)(&pg_0query__PLpgSQL_0function_msg_init);
+  upb_Message_SetBaseField((upb_Message*)msg, &field, &value);
+}
+UPB_INLINE struct pg_query_PLpgSQL_function* pg_query_PLpgSQLRawFunction_mutable_function(
+    pg_query_PLpgSQLRawFunction* msg, upb_Arena* arena) {
+  struct pg_query_PLpgSQL_function* sub = (struct pg_query_PLpgSQL_function*)pg_query_PLpgSQLRawFunction_function(msg);
+  if (sub == NULL) {
+    sub = (struct pg_query_PLpgSQL_function*)_upb_Message_New(&pg_0query__PLpgSQL_0function_msg_init, arena);
+    if (sub) pg_query_PLpgSQLRawFunction_set_function(msg, sub);
+  }
+  return sub;
+}
+UPB_INLINE void pg_query_PLpgSQLRawFunction_set_stmt_location(pg_query_PLpgSQLRawFunction* msg, int32_t value) {
+  const upb_MiniTableField field = {2, UPB_SIZE(16, 12), 0, kUpb_NoSub, 5, (int)kUpb_FieldMode_Scalar | ((int)kUpb_FieldRep_4Byte << kUpb_FieldRep_Shift)};
+  upb_Message_SetBaseField((upb_Message*)msg, &field, &value);
+}
+UPB_INLINE void pg_query_PLpgSQLRawFunction_set_stmt_len(pg_query_PLpgSQLRawFunction* msg, int32_t value) {
+  const upb_MiniTableField field = {3, UPB_SIZE(20, 16), 0, kUpb_NoSub, 5, (int)kUpb_FieldMode_Scalar | ((int)kUpb_FieldRep_4Byte << kUpb_FieldRep_Shift)};
+  upb_Message_SetBaseField((upb_Message*)msg, &field, &value);
 }
 
 /* pg_query.PLpgSQL_function */

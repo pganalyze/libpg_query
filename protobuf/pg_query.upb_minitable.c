@@ -10236,7 +10236,7 @@ static const pg_0query__PLpgSQLParseResult_msg_init_Fields pg_query_PLpgSQLParse
   {2, UPB_SIZE(12, 16), 0, 3, 11, (int)kUpb_FieldMode_Array | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)},
  },
   {
-  {.UPB_PRIVATE(submsg) = &pg_0query__PLpgSQL_0function_msg_init},
+  {.UPB_PRIVATE(submsg) = &pg_0query__PLpgSQLRawFunction_msg_init},
 }};
 
 const upb_MiniTable pg_0query__PLpgSQLParseResult_msg_init = {
@@ -10250,6 +10250,34 @@ const upb_MiniTable pg_0query__PLpgSQLParseResult_msg_init = {
     {0x000800003f000008, &upb_DecodeFast_Varint32_Scalar_Tag1Byte},
     {0x001000003f030012, &upb_DecodeFast_Message_Repeated_Tag1Byte},
     {0x0000000000000000, &_upb_FastDecoder_DecodeUnknown},
+  })
+};
+
+typedef struct {
+  upb_MiniTableField fields[3];
+  upb_MiniTableSubInternal subs[1];
+} pg_0query__PLpgSQLRawFunction_msg_init_Fields;
+
+static const pg_0query__PLpgSQLRawFunction_msg_init_Fields pg_query_PLpgSQLRawFunction__fields = {{
+  {1, UPB_SIZE(12, 24), 64, UPB_SIZE(9, 10), 11, (int)kUpb_FieldMode_Scalar | ((int)UPB_SIZE(kUpb_FieldRep_4Byte, kUpb_FieldRep_8Byte) << kUpb_FieldRep_Shift)},
+  {2, UPB_SIZE(16, 12), 0, kUpb_NoSub, 5, (int)kUpb_FieldMode_Scalar | ((int)kUpb_FieldRep_4Byte << kUpb_FieldRep_Shift)},
+  {3, UPB_SIZE(20, 16), 0, kUpb_NoSub, 5, (int)kUpb_FieldMode_Scalar | ((int)kUpb_FieldRep_4Byte << kUpb_FieldRep_Shift)},
+ },
+  {
+  {.UPB_PRIVATE(submsg) = &pg_0query__PLpgSQL_0function_msg_init},
+}};
+
+const upb_MiniTable pg_0query__PLpgSQLRawFunction_msg_init = {
+  &pg_query_PLpgSQLRawFunction__fields.fields[0],
+  UPB_SIZE(24, 32), 3, kUpb_ExtMode_NonExtendable, 3, UPB_FASTTABLE_MASK(24), 0,
+#ifdef UPB_TRACING_ENABLED
+  "pg_query.PLpgSQLRawFunction",
+#endif
+  UPB_FASTTABLE_INIT({
+    {0x0000000000000000, &_upb_FastDecoder_DecodeUnknown},
+    {0x001800000005000a, &upb_DecodeFast_Message_Scalar_Tag1Byte},
+    {0x000c00003f000010, &upb_DecodeFast_Varint32_Scalar_Tag1Byte},
+    {0x001000003f000018, &upb_DecodeFast_Varint32_Scalar_Tag1Byte},
   })
 };
 
@@ -12040,7 +12068,7 @@ const upb_MiniTable pg_0query__SummaryResult__FilterColumn_msg_init = {
   })
 };
 
-static const upb_MiniTable *messages_layout_protobuf_pg_query_proto_upb_file_layout[325] = {
+static const upb_MiniTable *messages_layout_protobuf_pg_query_proto_upb_file_layout[326] = {
   &pg_0query__ParseResult_msg_init,
   &pg_0query__ScanResult_msg_init,
   &pg_0query__Node_msg_init,
@@ -12316,6 +12344,7 @@ static const upb_MiniTable *messages_layout_protobuf_pg_query_proto_upb_file_lay
   &pg_0query__AlterSubscriptionStmt_msg_init,
   &pg_0query__DropSubscriptionStmt_msg_init,
   &pg_0query__PLpgSQLParseResult_msg_init,
+  &pg_0query__PLpgSQLRawFunction_msg_init,
   &pg_0query__PLpgSQL_0function_msg_init,
   &pg_0query__PLpgSQL_0datum_msg_init,
   &pg_0query__PLpgSQL_0stmt_0block_msg_init,
@@ -12372,7 +12401,7 @@ const upb_MiniTableFile protobuf_pg_query_proto_upb_file_layout = {
   messages_layout_protobuf_pg_query_proto_upb_file_layout,
   NULL,
   NULL,
-  325,
+  326,
   0,
   0,
 };

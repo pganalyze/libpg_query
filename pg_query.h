@@ -185,8 +185,11 @@ PgQueryProtobufParseResult pg_query_parse_protobuf_opts(const char* input, int p
 
 // Compiles the PL/pgSQL function bodies of the CREATE FUNCTION / CREATE
 // PROCEDURE / DO statements in the input, and returns the resulting PL/pgSQL
-// parse trees (one PLpgSQL_function per statement; empty for other languages)
-// as JSON, or as a serialized PLpgSQLParseResult protobuf message.
+// parse trees as JSON, or as a serialized PLpgSQLParseResult protobuf message.
+//
+// The result has one entry per such statement, with the location of the
+// statement in the input, and its PLpgSQL_function (which is not set if the
+// statement is written in another language).
 //
 // The SQL statements and expressions in them are kept as query text
 // (PLpgSQL_expr.query), together with the parse mode (PLpgSQL_expr.parseMode) to

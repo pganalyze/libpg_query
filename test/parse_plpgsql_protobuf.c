@@ -156,6 +156,81 @@ check(const char *name, const char *input)
 	return ok;
 }
 
+/*
+ * There is one entry per CREATE FUNCTION / DO statement, located by its
+ * statement, and without a function if the statement is not PL/pgSQL
+ */
+static bool
+check_raw_functions(void)
+{
+	const char *input =
+		"CREATE FUNCTION a() RETURNS int AS $$ BEGIN RETURN 1; END $$ LANGUAGE plpgsql;"
+		" SELECT 1;"
+		" CREATE FUNCTION b() RETURNS int AS 'SELECT 1' LANGUAGE sql;"
+		" CREATE FUNCTION c() RETURNS int RETURN 1;"
+		" DO $$ BEGIN NULL; END $$";
+	const char *stmt_starts[] = {"CREATE FUNCTION a", "CREATE FUNCTION b", "CREATE FUNCTION c", "DO"};
+	const bool	is_plpgsql[] = {true, false, false, true};
+	PgQueryPlpgsqlProtobufParseResult pb_result = pg_query_parse_plpgsql_protobuf(input);
+	upb_Arena  *arena = upb_Arena_New();
+	pg_query_PLpgSQLParseResult *result;
+	const pg_query_PLpgSQLRawFunction *const *functions;
+	size_t		n_functions = 0;
+	size_t		i;
+	bool		ok = true;
+
+	if (pb_result.error != NULL)
+	{
+		printf("raw functions: unexpected error \"%s\"\n", pb_result.error->message);
+		pg_query_free_plpgsql_protobuf_parse_result(pb_result);
+		upb_Arena_Free(arena);
+		return false;
+	}
+
+	result = pg_query_PLpgSQLParseResult_parse(pb_result.parse_tree.data, pb_result.parse_tree.len, arena);
+	functions = pg_query_PLpgSQLParseResult_functions(result, &n_functions);
+
+	if (n_functions != 4)
+	{
+		printf("raw functions: expected 4 entries, got %d\n", (int) n_functions);
+		ok = false;
+	}
+
+	for (i = 0; ok && i < n_functions; i++)
+	{
+		int			location = pg_query_PLpgSQLRawFunction_stmt_location(functions[i]);
+		int			len = pg_query_PLpgSQLRawFunction_stmt_len(functions[i]);
+		const char *stmt = input + location;
+
+		/* Statements start after the whitespace that follows the previous one */
+		while (*stmt == ' ')
+			stmt++;
+
+		if (strncmp(stmt, stmt_starts[i], strlen(stmt_starts[i])) != 0)
+		{
+			printf("raw functions: entry %d is at unexpected location %d\n", (int) i, location);
+			ok = false;
+		}
+		/* Like for RawStmt, the last statement has no length if it has no semicolon */
+		if ((len == 0) != (i == n_functions - 1))
+		{
+			printf("raw functions: entry %d has unexpected length %d\n", (int) i, len);
+			ok = false;
+		}
+		if (pg_query_PLpgSQLRawFunction_has_function(functions[i]) != is_plpgsql[i])
+		{
+			printf("raw functions: entry %d %s a function\n", (int) i,
+				   is_plpgsql[i] ? "is missing" : "unexpectedly has");
+			ok = false;
+		}
+	}
+
+	upb_Arena_Free(arena);
+	pg_query_free_plpgsql_protobuf_parse_result(pb_result);
+
+	return ok;
+}
+
 static bool
 check_file(const char *path)
 {
@@ -200,6 +275,10 @@ main()
 	if (!check("syntax error", "CREATE FUNCTION f() RETURNS int AS $$ BEGIN RETURN; END $$ LANGUAGE plpgsql; SELECT"))
 		ret_code = EXIT_FAILURE;
 	if (!check("compile error", "CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql;"))
+		ret_code = EXIT_FAILURE;
+	if (!check("other languages", "CREATE FUNCTION f() RETURNS int AS 'SELECT 1' LANGUAGE sql; CREATE FUNCTION g() RETURNS int RETURN 1; DO LANGUAGE plpython3u $$ pass $$;"))
+		ret_code = EXIT_FAILURE;
+	if (!check_raw_functions())
 		ret_code = EXIT_FAILURE;
 
 	pg_query_exit();

@@ -147,8 +147,9 @@ static PLpgSQL_function *compile_do_stmt(DoStmt* stmt)
 				(errcode(ERRCODE_SYNTAX_ERROR),
 				 errmsg("no inline code specified")));
 
+	/* Not a PL/pgSQL block, so there is nothing to compile */
 	if(strcmp(language, "plpgsql") != 0) {
-		return (PLpgSQL_function *) palloc0(sizeof(PLpgSQL_function));
+		return NULL;
 	}
 	return plpgsql_compile_inline(proc_source);
 
@@ -406,7 +407,7 @@ compile_create_function_stmt_via_callback(CreateFunctionStmt *stmt)
 	TriggerData triggerData = {0};
 	EventTriggerData eventTriggerData = {0};
 	char	   *proc_source = NULL;
-	char	   *language = "plpgsql";
+	char	   *language = NULL;
 	bool		is_dml_trigger;
 	bool		is_event_trigger;
 
@@ -426,8 +427,18 @@ compile_create_function_stmt_via_callback(CreateFunctionStmt *stmt)
 		}
 	}
 
+	/*
+	 * Like upstream CreateFunction, a function with a SQL-standard body
+	 * (RETURN ... / BEGIN ATOMIC ... END) is a SQL function unless it says
+	 * otherwise. Unlike upstream, the language otherwise defaults to PL/pgSQL
+	 * instead of being required.
+	 */
+	if (language == NULL)
+		language = stmt->sql_body != NULL ? "sql" : "plpgsql";
+
+	/* Not a PL/pgSQL function, so there is nothing to compile */
 	if (strcmp(language, "plpgsql") != 0)
-		return (PLpgSQL_function *) palloc0(sizeof(PLpgSQL_function));
+		return NULL;
 
 	/* Mirrors the checks in upstream interpret_AS_clause */
 	if (stmt->sql_body == NULL && proc_source == NULL)
@@ -519,6 +530,8 @@ PgQueryInternalPlpgsqlFuncAndError pg_query_raw_parse_plpgsql(Node* stmt)
 typedef struct plStmts
 {
 	Node **stmts;
+	RawStmt **raw_stmts;	/* the top-level statement each of stmts is (part of) */
+	RawStmt *cur_raw_stmt;
 	int stmts_buf_size;
 	int stmts_count;
 } plStmts;
@@ -536,10 +549,13 @@ static bool stmts_walker(Node *node, plStmts *state)
 		{
 			state->stmts_buf_size *= 2;
 			state->stmts = (Node**) repalloc(state->stmts, state->stmts_buf_size * sizeof(Node*));
+			state->raw_stmts = (RawStmt**) repalloc(state->raw_stmts, state->stmts_buf_size * sizeof(RawStmt*));
 		}
 		state->stmts[state->stmts_count] = (Node *) node;
+		state->raw_stmts[state->stmts_count] = state->cur_raw_stmt;
 		state->stmts_count++;
 	} else if (IsA(node, RawStmt)) {
+		state->cur_raw_stmt = (RawStmt *) node;
 		return stmts_walker((Node *) ((RawStmt *) node)->stmt, state);
 	}
 
@@ -559,7 +575,7 @@ static bool stmts_walker(Node *node, plStmts *state)
 }
 
 typedef struct {
-	List	   *funcs;			/* PLpgSQL_function *, one per CREATE FUNCTION / DO statement */
+	List	   *funcs;			/* PgQueryPlpgsqlRawFunction *, one per CREATE FUNCTION / DO statement */
 	PgQueryError *error;
 } PgQueryInternalPlpgsqlFuncsAndError;
 
@@ -576,7 +592,12 @@ free_plpgsql_funcs(List *funcs)
 	ListCell   *lc;
 
 	foreach(lc, funcs)
-		plpgsql_free_function_memory((PLpgSQL_function *) lfirst(lc));
+	{
+		PgQueryPlpgsqlRawFunction *raw_func = (PgQueryPlpgsqlRawFunction *) lfirst(lc);
+
+		if (raw_func->func != NULL)
+			plpgsql_free_function_memory(raw_func->func);
+	}
 }
 
 /*
@@ -602,6 +623,8 @@ pg_query_parse_plpgsql_internal(const char *input)
 
 	statements.stmts_buf_size = 100;
 	statements.stmts = (Node **) palloc(statements.stmts_buf_size * sizeof(Node *));
+	statements.raw_stmts = (RawStmt **) palloc(statements.stmts_buf_size * sizeof(RawStmt *));
+	statements.cur_raw_stmt = NULL;
 	statements.stmts_count = 0;
 
 	stmts_walker((Node *) parse_result.tree, &statements);
@@ -609,6 +632,7 @@ pg_query_parse_plpgsql_internal(const char *input)
 	for (i = 0; i < statements.stmts_count; i++)
 	{
 		PgQueryInternalPlpgsqlFuncAndError func_and_error;
+		PgQueryPlpgsqlRawFunction *raw_func;
 
 		func_and_error = pg_query_raw_parse_plpgsql(statements.stmts[i]);
 
@@ -620,8 +644,18 @@ pg_query_parse_plpgsql_internal(const char *input)
 			return result;
 		}
 
-		if (func_and_error.func != NULL)
-			result.funcs = lappend(result.funcs, func_and_error.func);
+		/*
+		 * Statements that are not PL/pgSQL (func is NULL) are kept, so there
+		 * is one entry per CREATE FUNCTION / DO statement of the input
+		 */
+		raw_func = (PgQueryPlpgsqlRawFunction *) palloc0(sizeof(PgQueryPlpgsqlRawFunction));
+		raw_func->func = func_and_error.func;
+		if (statements.raw_stmts[i] != NULL)
+		{
+			raw_func->stmt_location = statements.raw_stmts[i]->stmt_location;
+			raw_func->stmt_len = statements.raw_stmts[i]->stmt_len;
+		}
+		result.funcs = lappend(result.funcs, raw_func);
 	}
 
 	return result;

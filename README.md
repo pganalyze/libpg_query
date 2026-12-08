@@ -281,106 +281,111 @@ This will output (formatted for clarity):
   "version": 180006,
   "functions": [
     {
-      "fn_signature": "plpgsql_function",
-      "fn_is_trigger": "PLPGSQL_NOT_TRIGGER",
-      "fn_rettype": 1043,
-      "fn_rettyplen": -1,
-      "fn_prokind": "f",
-      "fn_argvarnos": [0, 1],
-      "out_param_varno": -1,
-      "found_varno": 2,
-      "resolve_option": "PLPGSQL_RESOLVE_ERROR",
-      "datums": [
-        {
-          "PLpgSQL_var": {
-            "refname": "v_name",
-            "datatype": {
-              "typname": "varchar",
-              "typoid": 1043,
-              "ttype": "PLPGSQL_TTYPE_SCALAR",
-              "typlen": -1,
-              "typtype": "b",
-              "collation": 100,
-              "atttypmod": -1
-            },
-            "promise": "PLPGSQL_PROMISE_NONE"
-          }
-        },
-        {
-          "PLpgSQL_var": {
-            "dno": 1,
-            "refname": "v_version",
-            "datatype": {
-              "typname": "varchar",
-              "typoid": 1043,
-              "ttype": "PLPGSQL_TTYPE_SCALAR",
-              "typlen": -1,
-              "typtype": "b",
-              "collation": 100,
-              "atttypmod": -1
-            },
-            "promise": "PLPGSQL_PROMISE_NONE"
-          }
-        },
-        {
-          "PLpgSQL_var": {
-            "dno": 2,
-            "refname": "found",
-            "datatype": {
-              "typname": "bool",
-              "typoid": 16,
-              "ttype": "PLPGSQL_TTYPE_SCALAR",
-              "typlen": 1,
-              "typbyval": true,
-              "typtype": "b",
-              "atttypmod": -1
-            },
-            "promise": "PLPGSQL_PROMISE_NONE"
-          }
-        }
-      ],
-      "action": {
-        "lineno": 1,
-        "stmtid": 4,
-        "body": [
+      "function": {
+        "fn_signature": "plpgsql_function",
+        "fn_is_trigger": "PLPGSQL_NOT_TRIGGER",
+        "fn_rettype": 1043,
+        "fn_rettyplen": -1,
+        "fn_prokind": "f",
+        "fn_argvarnos": [0, 1],
+        "out_param_varno": -1,
+        "found_varno": 2,
+        "resolve_option": "PLPGSQL_RESOLVE_ERROR",
+        "datums": [
           {
-            "PLpgSQL_stmt_if": {
-              "lineno": 1,
-              "stmtid": 2,
-              "cond": {
-                "query": "v_version IS NULL",
-                "parseMode": 2,
-                "target_param": -1
+            "PLpgSQL_var": {
+              "refname": "v_name",
+              "datatype": {
+                "typname": "varchar",
+                "typoid": 1043,
+                "ttype": "PLPGSQL_TTYPE_SCALAR",
+                "typlen": -1,
+                "typtype": "b",
+                "collation": 100,
+                "atttypmod": -1
               },
-              "then_body": [
-                {
-                  "PLpgSQL_stmt_return": {
-                    "lineno": 1,
-                    "stmtid": 1
-                  }
-                }
-              ]
+              "promise": "PLPGSQL_PROMISE_NONE"
             }
           },
           {
-            "PLpgSQL_stmt_return": {
-              "lineno": 1,
-              "stmtid": 3,
-              "expr": {
-                "query": "v_name || '/' || v_version",
-                "parseMode": 2,
-                "target_param": -1
+            "PLpgSQL_var": {
+              "dno": 1,
+              "refname": "v_version",
+              "datatype": {
+                "typname": "varchar",
+                "typoid": 1043,
+                "ttype": "PLPGSQL_TTYPE_SCALAR",
+                "typlen": -1,
+                "typtype": "b",
+                "collation": 100,
+                "atttypmod": -1
               },
-              "retvarno": -1
+              "promise": "PLPGSQL_PROMISE_NONE"
+            }
+          },
+          {
+            "PLpgSQL_var": {
+              "dno": 2,
+              "refname": "found",
+              "datatype": {
+                "typname": "bool",
+                "typoid": 16,
+                "ttype": "PLPGSQL_TTYPE_SCALAR",
+                "typlen": 1,
+                "typtype": "b",
+                "atttypmod": -1
+              },
+              "promise": "PLPGSQL_PROMISE_NONE"
             }
           }
-        ]
+        ],
+        "action": {
+          "lineno": 1,
+          "stmtid": 4,
+          "body": [
+            {
+              "PLpgSQL_stmt_if": {
+                "lineno": 1,
+                "stmtid": 2,
+                "cond": {
+                  "query": "v_version IS NULL",
+                  "parseMode": 2,
+                  "target_param": -1
+                },
+                "then_body": [
+                  {
+                    "PLpgSQL_stmt_return": {
+                      "lineno": 1,
+                      "stmtid": 1
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "PLpgSQL_stmt_return": {
+                "lineno": 1,
+                "stmtid": 3,
+                "expr": {
+                  "query": "v_name || '/' || v_version",
+                  "parseMode": 2,
+                  "target_param": -1
+                },
+                "retvarno": -1
+              }
+            }
+          ]
+        },
+        "nstatements": 4
       },
-      "nstatements": 4
+      "stmt_location": 3,
+      "stmt_len": 291
     }
   ]
 }
 ```
+
+There is one entry in `functions` for each `CREATE FUNCTION`, `CREATE PROCEDURE` and `DO` statement in the input, in order. `stmt_location` and `stmt_len` locate that statement in the input, with the same meaning as for the statements returned by `pg_query_parse` (a `stmt_len` of zero means the rest of the input). Entries for statements that are not written in PL/pgSQL (e.g. `LANGUAGE sql`) have no `function`.
 
 Like for parse trees, zero and false values are omitted, so e.g. the first `RETURN v_name;` above returns variable `0` (`retvarno` is absent), while the final `RETURN` of an expression has `retvarno: -1`. Fields that only reflect the catalog libpg_query compiles against (type OIDs, `fn_signature`, ...) are included for completeness but carry no information about the function.
 

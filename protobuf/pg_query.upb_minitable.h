@@ -293,6 +293,7 @@ extern const upb_MiniTable pg_0query__CreateSubscriptionStmt_msg_init;
 extern const upb_MiniTable pg_0query__AlterSubscriptionStmt_msg_init;
 extern const upb_MiniTable pg_0query__DropSubscriptionStmt_msg_init;
 extern const upb_MiniTable pg_0query__PLpgSQLParseResult_msg_init;
+extern const upb_MiniTable pg_0query__PLpgSQLRawFunction_msg_init;
 extern const upb_MiniTable pg_0query__PLpgSQL_0function_msg_init;
 extern const upb_MiniTable pg_0query__PLpgSQL_0datum_msg_init;
 extern const upb_MiniTable pg_0query__PLpgSQL_0stmt_0block_msg_init;

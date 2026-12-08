@@ -618,3 +618,8 @@ DECLARE
 BEGIN
 END;
 $$ LANGUAGE plpgsql;
+
+-- Functions in other languages have no PL/pgSQL parse tree
+CREATE FUNCTION sql_function(a int) RETURNS int AS 'SELECT a + 1' LANGUAGE sql;
+
+CREATE FUNCTION sql_body_function(a int) RETURNS int RETURN a + 1;

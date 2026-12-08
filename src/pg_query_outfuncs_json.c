@@ -511,8 +511,21 @@ pg_query_plpgsql_to_json(const void *funcs)
 
 	foreach(lc, (const List *) funcs)
 	{
+		const PgQueryPlpgsqlRawFunction *raw_func = (const PgQueryPlpgsqlRawFunction *) lfirst(lc);
+
+		/* PLpgSQLRawFunction */
 		appendStringInfoChar(&out, '{');
-		_outPLpgSQL_function(&out, (const PLpgSQL_function *) lfirst(lc));
+		if (raw_func->func != NULL)
+		{
+			appendStringInfoString(&out, "\"function\":{");
+			_outPLpgSQL_function(&out, raw_func->func);
+			removeTrailingDelimiter(&out);
+			appendStringInfoString(&out, "},");
+		}
+		if (raw_func->stmt_location != 0)
+			appendStringInfo(&out, "\"stmt_location\":%d,", raw_func->stmt_location);
+		if (raw_func->stmt_len != 0)
+			appendStringInfo(&out, "\"stmt_len\":%d,", raw_func->stmt_len);
 		removeTrailingDelimiter(&out);
 		appendStringInfoChar(&out, '}');
 

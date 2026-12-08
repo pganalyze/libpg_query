@@ -451,8 +451,13 @@ pg_query_plpgsql_to_protobuf(const void *funcs)
 
 		foreach(lc, (const List *) funcs)
 		{
-			pg_query_PLpgSQL_function *func = pg_query_PLpgSQLParseResult_add_functions(result, out_arena);
-			_outPLpgSQL_function(func, (const PLpgSQL_function *) lfirst(lc));
+			const PgQueryPlpgsqlRawFunction *raw_func = (const PgQueryPlpgsqlRawFunction *) lfirst(lc);
+			pg_query_PLpgSQLRawFunction *out = pg_query_PLpgSQLParseResult_add_functions(result, out_arena);
+
+			if (raw_func->func != NULL)
+				_outPLpgSQL_function(pg_query_PLpgSQLRawFunction_mutable_function(out, out_arena), raw_func->func);
+			pg_query_PLpgSQLRawFunction_set_stmt_location(out, raw_func->stmt_location);
+			pg_query_PLpgSQLRawFunction_set_stmt_len(out, raw_func->stmt_len);
 		}
 	}
 	PG_CATCH();

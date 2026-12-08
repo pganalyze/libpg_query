@@ -37,7 +37,14 @@ my $RESULT_MESSAGE = <<'EOT';
 message PLpgSQLParseResult
 {
   int32 version = 1;
-  repeated PLpgSQL_function functions = 2;
+  repeated PLpgSQLRawFunction functions = 2;
+}
+
+message PLpgSQLRawFunction
+{
+  PLpgSQL_function function = 1 [json_name="function"];
+  int32 stmt_location = 2 [json_name="stmt_location"];
+  int32 stmt_len = 3 [json_name="stmt_len"];
 }
 EOT
 

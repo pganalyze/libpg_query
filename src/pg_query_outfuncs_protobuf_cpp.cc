@@ -306,7 +306,13 @@ _plpgsqlResult(const void *funcs)
 		result->set_version(PG_VERSION_NUM);
 		foreach(lc, (const List *) funcs)
 		{
-			_outPLpgSQL_function(result->add_functions(), (const PLpgSQL_function *) lfirst(lc));
+			const PgQueryPlpgsqlRawFunction *raw_func = (const PgQueryPlpgsqlRawFunction *) lfirst(lc);
+			pg_query::PLpgSQLRawFunction *out = result->add_functions();
+
+			if (raw_func->func != NULL)
+				_outPLpgSQL_function(out->mutable_function(), raw_func->func);
+			out->set_stmt_location(raw_func->stmt_location);
+			out->set_stmt_len(raw_func->stmt_len);
 		}
 	}
 	PG_CATCH();
