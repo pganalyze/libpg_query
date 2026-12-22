@@ -22,11 +22,11 @@
 /*
  * Strict structural checking of the input tree (on by default).
  *
- * The deparser receives its parse tree from the caller (in libpg_query, from
- * an arbitrary protobuf), so the tree may not have the shape a given deparse
- * path expects. The stock code documents those expectations with Assert(),
- * which is a no-op in a release build, so a malformed tree instead triggers
- * out-of-bounds reads that can leak adjacent heap memory or crash. Two cases:
+ * The deparser expects a parse tree produced by the parser and only modified
+ * by trusted code (see the Security section of the README). Code that modifies
+ * a tree can still get its shape wrong, and the stock code only documents the
+ * expected shape with Assert(), which is a no-op in a release build, so such a
+ * bug shows up as an out-of-bounds read or crash. Two cases:
  *
  *   - A node's actual type not matching what a path expects. The stock
  *     castNode() is a bare cast with no runtime check, so intVal()/strVal()/
@@ -39,11 +39,14 @@
  * on violation, caught by libpg_query's surrounding PG_TRY and returned as a
  * PgQueryError. Redefining castNode() covers intVal()/strVal()/etc., since
  * they are all defined in terms of it; redefining the positional list
- * accessors covers every fixed-index access.
+ * accessors covers fixed-index accesses.
+ *
+ * This is a best-effort aid for catching such bugs, not a security boundary:
+ * not every access is checked, and the deparser must not be given a tree from
+ * an untrusted source.
  *
  * Define PG_QUERY_DEPARSE_NO_STRICT_CHECKS to opt out and keep the stock
- * unchecked macros -- e.g. if you feed the deparser only trees you have
- * already validated and want to avoid the per-access checks.
+ * unchecked macros, to avoid the per-access checks.
  */
 #ifndef PG_QUERY_DEPARSE_NO_STRICT_CHECKS
 static inline void *
