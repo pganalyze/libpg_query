@@ -29,6 +29,11 @@ All versions are tagged by the major Postgres version, plus a minor/patch versio
     as is, which produced invalid SQL or folded the name to lower case. Window
     names, tablespace and subscription names in DROP and ALTER TABLE ALL IN
     TABLESPACE, and column names in CREATE STATISTICS are quoted the same way.
+* Deparser: Check the node type of list items before using them
+  - The strict checks missed list items that were assigned to a typed pointer
+    without `castNode()`. A parse tree with an unexpected node type in one of these
+    places could crash the deparser or return incomplete SQL, and now returns an
+    error.
 * **Breaking change:** PL/pgSQL parse trees are now generated from Postgres' plpgsql.h, and can be output as Protobuf
   - The new `pg_query_parse_plpgsql_protobuf` returns the trees as a
     `PLpgSQLParseResult` Protobuf message

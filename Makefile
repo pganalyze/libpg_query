@@ -284,7 +284,7 @@ examples/simple_plpgsql: examples/simple_plpgsql.c $(ARLIB)
 examples/simple_plpgsql_protobuf: examples/simple_plpgsql_protobuf.c $(ARLIB)
 	$(CC) $(TEST_CFLAGS) -o $@ -g examples/simple_plpgsql_protobuf.c $(ARLIB) $(TEST_LDFLAGS)
 
-TESTS = test/complex test/concurrency test/deparse test/deparse_depth test/fingerprint test/fingerprint_opts test/is_utility_stmt test/normalize test/normalize_utility test/parse test/parse_opts test/parse_protobuf test/parse_protobuf_opts test/parse_plpgsql test/parse_plpgsql_protobuf test/scan test/split test/stack_depth test/summary test/summary_truncate
+TESTS = test/complex test/concurrency test/deparse test/deparse_depth test/deparse_node_type test/fingerprint test/fingerprint_opts test/is_utility_stmt test/normalize test/normalize_utility test/parse test/parse_opts test/parse_protobuf test/parse_protobuf_opts test/parse_plpgsql test/parse_plpgsql_protobuf test/scan test/split test/stack_depth test/summary test/summary_truncate
 test: $(TESTS)
 ifeq ($(VALGRIND),1)
 	$(VALGRIND_MEMCHECK) test/complex || (cat test/valgrind.log && false)
@@ -294,6 +294,7 @@ ifneq ($(USE_PROTOBUF_CPP),1)
 	# Tests the upb encoder's depth limit, which the C++ backend doesn't have
 	$(VALGRIND_MEMCHECK) test/deparse_depth || (cat test/valgrind.log && false)
 endif
+	$(VALGRIND_MEMCHECK) test/deparse_node_type || (cat test/valgrind.log && false)
 	$(VALGRIND_MEMCHECK) test/fingerprint || (cat test/valgrind.log && false)
 	$(VALGRIND_MEMCHECK) test/fingerprint_opts || (cat test/valgrind.log && false)
 	$(VALGRIND_MEMCHECK) test/is_utility_stmt || (cat test/valgrind.log && false)
@@ -320,6 +321,7 @@ ifneq ($(USE_PROTOBUF_CPP),1)
 	# Tests the upb encoder's depth limit, which the C++ backend doesn't have
 	test/deparse_depth
 endif
+	test/deparse_node_type
 	test/fingerprint
 	test/fingerprint_opts
 	test/is_utility_stmt
@@ -352,6 +354,9 @@ test/deparse: test/deparse.c test/deparse_tests.c $(ARLIB)
 
 test/deparse_depth: test/deparse_depth.c $(ARLIB)
 	$(CC) $(TEST_CFLAGS) -o $@ test/deparse_depth.c $(ARLIB) $(TEST_LDFLAGS)
+
+test/deparse_node_type: test/deparse_node_type.c $(ARLIB)
+	$(CC) $(TEST_CFLAGS) -o $@ test/deparse_node_type.c $(ARLIB) $(TEST_LDFLAGS)
 
 test/fingerprint: test/fingerprint.c test/fingerprint_tests.c $(ARLIB)
 	# We have "-Isrc/" because this test uses pg_query_fingerprint_with_opts
