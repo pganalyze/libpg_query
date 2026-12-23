@@ -295,6 +295,11 @@ pg_query_summary_walk_impl(Node *node, WalkState * state)
 
 	switch (nodeTag(node))
 	{
+		case T_SortBy:
+			{
+				state->has_sort_by = true;
+				break;
+			}
 		case T_CallStmt:
 			{
 				CallStmt   *stmt = castNode(CallStmt, node);
@@ -315,6 +320,15 @@ pg_query_summary_walk_impl(Node *node, WalkState * state)
 				SelectStmt *stmt = castNode(SelectStmt, node);
 
 				handle_with_clause(stmt->withClause, state);
+
+				if (stmt->groupClause != NIL)
+					state->has_group_by = true;
+
+				if (stmt->distinctClause != NIL)
+					state->has_distinct = true;
+
+				if (stmt->limitCount != NULL || stmt->limitOffset != NULL)
+					state->has_limit = true;
 
 				if (stmt->op == SETOP_NONE)
 					add_range_var_list(stmt->fromClause, CONTEXT_SELECT, state);
@@ -878,6 +892,11 @@ pg_query_summary_walk(Summary * summary, Node *tree)
 
 	if (state.filter_columns != NULL)
 		summary->filter_columns = state.filter_columns;
+
+	summary->has_sort_by = state.has_sort_by;
+	summary->has_group_by = state.has_group_by;
+	summary->has_distinct = state.has_distinct;
+	summary->has_limit = state.has_limit;
 }
 
 static int32_t ctx_to_protobuf_ctx(ContextType ctx)
@@ -973,6 +992,11 @@ summary_to_protobuf(PgQuerySummaryParseResult * result, Summary * summary)
 		pg_query_SummaryResult_add_statement_types(sr, sv(lfirst(lc)), a);
 
 	pg_query_SummaryResult_set_truncated_query(sr, sv(summary->truncated_query));
+
+	pg_query_SummaryResult_has_sort_by(sr, sv(summary->has_sort_by));
+	pg_query_SummaryResult_has_group_by(sr, sv(summary->has_group_by));
+	pg_query_SummaryResult_has_distinct(sr, sv(summary->has_distinct));
+	pg_query_SummaryResult_has_limit(sr, sv(summary->has_limit));
 
 	/*
 	 * Serialization fails (returns NULL) e.g. when the arena runs out of

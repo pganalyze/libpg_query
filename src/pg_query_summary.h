@@ -57,6 +57,11 @@ typedef struct
 	List	   *statement_types;	/* List of char * */
 
 	char	   *truncated_query;
+
+	bool has_sort_by; /* true if query contains any SortBy nodes */
+	bool has_group_by; /* true if query contains any groupClause item */
+	bool has_distinct; /* true if query contains any distinctClause item */
+	bool has_limit; /* true if query contains any limitCount or limitOffset */
 }			Summary;
 
 typedef struct
@@ -70,6 +75,12 @@ typedef struct
 	List	   *filter_columns; /* List of FilterColumn * */
 	bool		save_filter_columns;	/* If true, we should be adding to
 										 * filter columns. */
+
+	/* Clause presence flags. */
+	bool has_sort_by;
+	bool has_group_by;
+	bool has_distinct;
+	bool has_limit;
 }			WalkState;
 
 typedef struct
