@@ -4772,4 +4772,9 @@ message SummaryResult {
   repeated FilterColumn filter_columns = 5;
   repeated string statement_types = 6;
   string truncated_query = 7; /* optional, empty if truncation limit is -1 */
+
+  bool has_sort_by = 8;    // any SortBy node in any statement
+  bool has_group_by = 9;   // any groupClause item
+  bool has_distinct = 10;  // any distinctClause item
+  bool has_limit = 11;     // any limitCount or limitOffset
 }
