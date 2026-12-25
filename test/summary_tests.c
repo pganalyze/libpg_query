@@ -671,6 +671,41 @@ void it_finds_the_DDL_target_when_a_CTE_shares_its_name(TestState* test_state) {
 	TEST_ASSERT_LIST_EQUAL(result.cte_names, list_make1("users"));
 }
 
+void it_finds_the_table_when_a_CTE_in_another_statement_shares_its_name(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("WITH users AS (SELECT 1) SELECT * FROM users; SELECT * FROM users", 0, -1);
+	TEST_SUMMARY_ASSERT_TABLES(result.tables, ((char*[]){"users", NULL}));
+	TEST_ASSERT_LIST_LENGTH(result.tables, 1);
+
+	result = summary("SELECT * FROM users; WITH users AS (SELECT 1) SELECT * FROM users", 0, -1);
+	TEST_SUMMARY_ASSERT_TABLES(result.tables, ((char*[]){"users", NULL}));
+	TEST_ASSERT_LIST_LENGTH(result.tables, 1);
+}
+
+void it_finds_the_table_referenced_inside_a_CTE_that_another_statement_also_defines(TestState* test_state) {
+	TEST_INIT();
+	char* sql = "WITH users AS (SELECT 1), a AS (SELECT 2) SELECT * FROM users, a; WITH users AS (SELECT * FROM users) SELECT * FROM users";
+	Summary result = summary(sql, 0, -1);
+	TEST_SUMMARY_ASSERT_TABLES(result.tables, ((char*[]){"users", NULL}));
+	TEST_ASSERT_LIST_LENGTH(result.tables, 1);
+	TEST_ASSERT_LIST_EQUAL(result.cte_names, list_make3("users", "a", "users"));
+	/* TEST_ASSERT_LIST_EQUAL ignores the order. */
+	TEST_ASSERT_STR_EQUAL(linitial(result.cte_names), "users");
+	TEST_ASSERT_STR_EQUAL(llast(result.cte_names), "users");
+}
+
+void it_merges_the_results_of_multiple_statements(TestState* test_state) {
+	TEST_INIT();
+	char* sql = "SELECT lower(a) FROM foo x WHERE b = 1; SELECT upper(c) FROM bar y WHERE d = 2";
+	Summary result = summary(sql, 0, -1);
+	TEST_SUMMARY_ASSERT_TABLES(result.tables, ((char*[]){"foo", "bar", NULL}));
+	TEST_SUMMARY_ASSERT_ALIAS(result.aliases, "x", "foo");
+	TEST_SUMMARY_ASSERT_ALIAS(result.aliases, "y", "bar");
+	TEST_SUMMARY_ASSERT_FUNCTIONS(result.functions, ((char*[]){"lower", "upper", NULL}));
+	TEST_SUMMARY_ASSERT_FILTER_COLUMN(result.filter_columns, NULL, NULL, "b");
+	TEST_SUMMARY_ASSERT_FILTER_COLUMN(result.filter_columns, NULL, NULL, "d");
+}
+
 void it_finds_tables_in_SELECT_FROM_TABLESAMPLE(TestState* test_state) {
 	TEST_INIT();
 	char* sql = "SELECT * FROM tbl TABLESAMPLE sample(1)";

@@ -47,6 +47,9 @@ All versions are tagged by the major Postgres version, plus a minor/patch versio
     `CREATE FUNCTION f() RETURNS int RETURN 1`) are now treated as SQL
     functions, instead of failing with "inline SQL function body only valid
     for language SQL"
+* Summary: Keep CTE names of one statement from hiding tables in another
+  - Previously `WITH users AS (SELECT 1) SELECT * FROM users; SELECT * FROM users`
+    returned no tables
 
 ## 18.1.0     2026-09-30
 

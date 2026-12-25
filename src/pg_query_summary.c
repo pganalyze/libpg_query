@@ -832,7 +832,7 @@ handle_range_var(RangeVar *node, ContextType context, WalkState * state)
 	}
 }
 
-/* Walk the parse tree, storing the results in `summary`. */
+/* Walk one top-level statement, adding the results to `summary`. */
 static void
 pg_query_summary_walk(Summary * summary, Node *tree)
 {
@@ -864,20 +864,11 @@ pg_query_summary_walk(Summary * summary, Node *tree)
 		pfree(rvwc);
 	}
 
-	if (state.tables != NULL)
-		summary->tables = state.tables;
-
-	if (state.aliases != NULL)
-		summary->aliases = state.aliases;
-
-	if (state.cte_names != NULL)
-		summary->cte_names = state.cte_names;
-
-	if (state.functions != NULL)
-		summary->functions = state.functions;
-
-	if (state.filter_columns != NULL)
-		summary->filter_columns = state.filter_columns;
+	summary->tables = list_concat(summary->tables, state.tables);
+	summary->aliases = list_concat(summary->aliases, state.aliases);
+	summary->cte_names = list_concat(summary->cte_names, state.cte_names);
+	summary->functions = list_concat(summary->functions, state.functions);
+	summary->filter_columns = list_concat(summary->filter_columns, state.filter_columns);
 }
 
 static int32_t ctx_to_protobuf_ctx(ContextType ctx)
@@ -1023,7 +1014,12 @@ pg_query_summary_internal(const char *input, int parser_options, int truncate_li
 		 */
 		PG_TRY();
 		{
-			pg_query_summary_walk(&summary, (Node *) parsetree_and_error.tree);
+			ListCell   *lc = NULL;
+
+			/* Walked one by one, as a CTE is only visible in its own statement. */
+			foreach(lc, parsetree_and_error.tree)
+				pg_query_summary_walk(&summary, lfirst(lc));
+
 			pg_query_summary_statement_walk(&summary, (Node *) parsetree_and_error.tree);
 
 			if (should_truncate)
