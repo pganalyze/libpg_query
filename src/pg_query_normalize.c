@@ -399,8 +399,23 @@ static bool const_record_walker(Node *node, pgssConstLocations *jstate)
 		case T_RawStmt:
 			return const_record_walker((Node *) ((RawStmt *) node)->stmt, jstate);
 		case T_VariableSetStmt:
-			if (jstate->normalize_utility_only) return false;
-			return const_record_walker((Node *) ((VariableSetStmt *) node)->args, jstate);
+			{
+				VariableSetStmt *stmt = (VariableSetStmt *) node;
+
+				if (jstate->normalize_utility_only) return false;
+
+				/*
+				 * The grammar stores the modes of SET TRANSACTION and SET SESSION
+				 * CHARACTERISTICS as constants, but they are keywords. Replacing
+				 * them gives an invalid query like "SET TRANSACTION $1 ONLY", so
+				 * keep them, as pg_stat_statements does. The snapshot ID in SET
+				 * TRANSACTION SNAPSHOT is an actual constant.
+				 */
+				if (stmt->kind == VAR_SET_MULTI && strcmp(stmt->name, "TRANSACTION SNAPSHOT") != 0)
+					return false;
+
+				return const_record_walker((Node *) stmt->args, jstate);
+			}
 		case T_CopyStmt:
 			if (jstate->normalize_utility_only) return false;
 			return const_record_walker((Node *) ((CopyStmt *) node)->query, jstate);
