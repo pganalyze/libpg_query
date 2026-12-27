@@ -168,8 +168,24 @@ fill_in_constant_lengths(pgssConstLocations *jstate, const char *query)
 					 * symbol.  In this way, queries like "select * from foo
 					 * where bar = 1" and "select * from foo where bar = -2"
 					 * will have identical normalized query strings.
+					 *
+					 * The constant can be in parentheses or have more minus
+					 * signs, like "-(1)" or "- - 1". The parse tree does not
+					 * show this, so skip to the constant, and include the
+					 * closing parentheses.
 					 */
-					tok = core_yylex(&yylval, &yylloc, yyscanner);
+					int			parens = 0;
+
+					do
+					{
+						tok = core_yylex(&yylval, &yylloc, yyscanner);
+						if (tok == '(')
+							parens++;
+					} while (tok == '(' || tok == '-');
+
+					while (tok != 0 && parens-- > 0)
+						tok = core_yylex(&yylval, &yylloc, yyscanner);
+
 					if (tok == 0)
 						break;	/* out of inner for-loop */
 				}

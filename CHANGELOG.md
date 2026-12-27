@@ -29,6 +29,9 @@ All versions are tagged by the major Postgres version, plus a minor/patch versio
     as is, which produced invalid SQL or folded the name to lower case. Window
     names, tablespace and subscription names in DROP and ALTER TABLE ALL IN
     TABLESPACE, and column names in CREATE STATISTICS are quoted the same way.
+* Normalize: Replace the whole constant if a minus sign is followed by parentheses or another minus sign
+  - Previously this produced invalid SQL that still had the constant in it
+    (e.g. `SELECT -(1)` became `SELECT $11)`).
 * **Breaking change:** PL/pgSQL parse trees are now generated from Postgres' plpgsql.h, and can be output as Protobuf
   - The new `pg_query_parse_plpgsql_protobuf` returns the trees as a
     `PLpgSQLParseResult` Protobuf message
