@@ -1263,3 +1263,178 @@ void it_handles_schema_qualified_columns(TestState* test_state) {
 	TEST_ASSERT_LIST_LENGTH(result.filter_columns, 1);
 	TEST_SUMMARY_ASSERT_FILTER_COLUMN(result.filter_columns, "a", "b", "c");
 }
+
+/*
+ * Clause-presence flags: has_sort_by, has_group_by, has_distinct, has_limit.
+ *
+ * The walker only recurses into a fixed set of clause lists per statement
+ * type, so each flag is exercised in every containing statement family where
+ * the clause can appear. A negative case (all flags false) is included for
+ * each family too, so a flag that silently misreports for a bypassed shape
+ * would be caught.
+ */
+
+/* --- has_sort_by --------------------------------------------------------- */
+
+void it_sets_has_sort_by_for_a_plain_order_by(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM t ORDER BY a", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, true, false, false, false);
+}
+
+void it_sets_has_sort_by_for_order_by_in_a_subquery(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM (SELECT * FROM t ORDER BY a) s", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, true, false, false, false);
+}
+
+void it_sets_has_sort_by_for_order_by_in_a_window_definition(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT row_number() OVER (PARTITION BY a ORDER BY b) FROM t", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, true, false, false, false);
+}
+
+void it_sets_has_sort_by_for_order_by_in_an_aggregate(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT string_agg(a, ',' ORDER BY a) FROM t", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, true, false, false, false);
+}
+
+void it_sets_has_sort_by_for_order_by_in_a_cte(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("WITH cte AS (SELECT * FROM t ORDER BY a) SELECT * FROM cte", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, true, false, false, false);
+}
+
+void it_leaves_has_sort_by_false_when_there_is_no_order_by(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM t", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, false, false);
+}
+
+/* --- has_group_by -------------------------------------------------------- */
+
+void it_sets_has_group_by_for_a_group_by(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT a, count(*) FROM t GROUP BY a", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, true, false, false);
+}
+
+void it_sets_has_group_by_for_group_by_in_a_subquery(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM (SELECT a, count(*) FROM t GROUP BY a) s", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, true, false, false);
+}
+
+void it_sets_has_group_by_for_group_by_in_a_cte(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("WITH cte AS (SELECT a, count(*) FROM t GROUP BY a) SELECT * FROM cte", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, true, false, false);
+}
+
+void it_leaves_has_group_by_false_when_there_is_no_group_by(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM t", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, false, false);
+}
+
+/* --- has_distinct -------------------------------------------------------- */
+
+void it_sets_has_distinct_for_a_distinct(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT DISTINCT a FROM t", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, true, false);
+}
+
+void it_sets_has_distinct_for_distinct_on_a_subquery(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM (SELECT DISTINCT a FROM t) s", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, true, false);
+}
+
+void it_sets_has_distinct_for_distinct_on_a_cte(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("WITH cte AS (SELECT DISTINCT a FROM t) SELECT * FROM cte", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, true, false);
+}
+
+void it_leaves_has_distinct_false_when_there_is_no_distinct(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM t", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, false, false);
+}
+
+/* --- has_limit ----------------------------------------------------------- */
+
+void it_sets_has_limit_for_a_limit_offset(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM t LIMIT 10", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, false, true);
+}
+
+void it_sets_has_limit_for_a_limit_offset_only(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM t OFFSET 10 LIMIT 20", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, false, true);
+}
+
+void it_sets_has_limit_for_a_limit_in_a_subquery(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM (SELECT * FROM t LIMIT 10) s", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, false, true);
+}
+
+void it_sets_has_limit_for_a_limit_in_a_cte(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("WITH cte AS (SELECT * FROM t LIMIT 10) SELECT * FROM cte", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, false, true);
+}
+
+void it_leaves_has_limit_false_when_there_is_no_limit(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM t", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, false, false);
+}
+
+/* --- combined ------------------------------------------------------------ */
+
+void it_sets_all_flags_for_a_full_select(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary(
+		"SELECT DISTINCT a FROM t GROUP BY a ORDER BY a LIMIT 10",
+		0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, true, true, true, true);
+}
+
+/* --- multi-statement input ---------------------------------------------- */
+
+void it_sets_flags_only_for_the_statement_that_has_the_clause(TestState* test_state) {
+	TEST_INIT();
+	/* Only the second statement has an ORDER BY; the first must not set it. */
+	Summary result = summary("SELECT * FROM t1; SELECT * FROM t2 ORDER BY a", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, true, false, false, false);
+}
+
+void it_sets_group_by_flag_only_for_the_statement_that_has_it(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM t1; SELECT a FROM t2 GROUP BY a", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, true, false, false);
+}
+
+void it_sets_distinct_flag_only_for_the_statement_that_has_it(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM t1; SELECT DISTINCT a FROM t2", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, true, false);
+}
+
+void it_sets_limit_flag_only_for_the_statement_that_has_it(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM t1; SELECT * FROM t2 LIMIT 5", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, false, true);
+}
+
+void it_leaves_all_flags_false_for_multi_statement_input_without_clauses(TestState* test_state) {
+	TEST_INIT();
+	Summary result = summary("SELECT * FROM t1; SELECT * FROM t2", 0, -1);
+	TEST_SUMMARY_ASSERT_FLAGS(result, false, false, false, false);
+}

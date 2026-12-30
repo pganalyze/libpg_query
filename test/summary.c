@@ -232,6 +232,27 @@ TEST_SUMMARY_ASSERT_TABLES_WITH_CTX_impl(TestState * test_state, List *tables, C
 	}
 }
 
+#define TEST_BOOL2STR(x) ((x) ? "true" : "false")
+
+/* Assert that clause presence flags match the expected values. */
+#define TEST_SUMMARY_ASSERT_FLAGS(result, has_sort_by, has_group_by, has_distinct, has_limit) TEST_SUMMARY_ASSERT_FLAGS_impl(test_state, result, has_sort_by, has_group_by, has_distinct, has_limit)
+void
+TEST_SUMMARY_ASSERT_FLAGS_impl(TestState * test_state, Summary result, bool has_sort_by, bool has_group_by, bool has_distinct, bool has_limit)
+{
+	if (result.has_sort_by != has_sort_by)
+		TEST_FAIL("  FAIL: expected has_sort_by=%s, got %s\n", TEST_BOOL2STR(has_sort_by), TEST_BOOL2STR(result.has_sort_by));
+	else if (result.has_group_by != has_group_by)
+		TEST_FAIL("  FAIL: expected has_group_by=%s, got %s\n", TEST_BOOL2STR(has_group_by), TEST_BOOL2STR(result.has_group_by));
+	else if (result.has_distinct != has_distinct)
+		TEST_FAIL("  FAIL: expected has_distinct=%s, got %s\n", TEST_BOOL2STR(has_distinct), TEST_BOOL2STR(result.has_distinct));
+	else if (result.has_limit != has_limit)
+		TEST_FAIL("  FAIL: expected has_limit=%s, got %s\n", TEST_BOOL2STR(has_limit), TEST_BOOL2STR(result.has_limit));
+	else
+		TEST_PASS();
+}
+
+#undef TEST_BOOL2STR
+
 #include "summary_tests.c"
 
 int
