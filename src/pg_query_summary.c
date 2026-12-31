@@ -993,10 +993,10 @@ summary_to_protobuf(PgQuerySummaryParseResult * result, Summary * summary)
 
 	pg_query_SummaryResult_set_truncated_query(sr, sv(summary->truncated_query));
 
-	pg_query_SummaryResult_has_sort_by(sr, sv(summary->has_sort_by));
-	pg_query_SummaryResult_has_group_by(sr, sv(summary->has_group_by));
-	pg_query_SummaryResult_has_distinct(sr, sv(summary->has_distinct));
-	pg_query_SummaryResult_has_limit(sr, sv(summary->has_limit));
+	pg_query_SummaryResult_set_has_sort_by(sr, summary->has_sort_by);
+	pg_query_SummaryResult_set_has_group_by(sr, summary->has_group_by);
+	pg_query_SummaryResult_set_has_distinct(sr, summary->has_distinct);
+	pg_query_SummaryResult_set_has_limit(sr, summary->has_limit);
 
 	/*
 	 * Serialization fails (returns NULL) e.g. when the arena runs out of
