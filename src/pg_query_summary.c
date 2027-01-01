@@ -978,7 +978,8 @@ summary_to_protobuf(PgQuerySummaryParseResult * result, Summary * summary)
 	 * Serialization fails (returns NULL) e.g. when the arena runs out of
 	 * memory. The arena is malloc-backed, so free it before throwing.
 	 */
-	data = pg_query_SummaryResult_serialize(sr, a, &len);
+	/* Deterministic: map entries (aliases) are otherwise ordered by a per-process hash seed */
+	data = pg_query_SummaryResult_serialize_ex(sr, kUpb_EncodeOption_Deterministic, a, &len);
 	if (data == NULL)
 	{
 		upb_Arena_Free(a);
