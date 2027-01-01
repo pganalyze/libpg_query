@@ -111,3 +111,4 @@
 &it_ignores_order_by_columns,
 &it_handles_all_tables_in_schema,
 &it_handles_schema_qualified_columns,
+&it_handles_many_ctes,

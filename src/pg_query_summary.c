@@ -18,6 +18,44 @@
 
 #include "pg_query_summary.h"
 
+#include "common/hashfn.h"
+
+/* Set of CTE names, to look them up without scanning cte_names */
+typedef struct CteNameSetEntry
+{
+	const char *name;
+	char		status;
+}			CteNameSetEntry;
+
+#define SH_PREFIX cte_name_set
+#define SH_ELEMENT_TYPE CteNameSetEntry
+#define SH_KEY_TYPE const char *
+#define SH_KEY name
+#define SH_HASH_KEY(tb, key) hash_bytes((const unsigned char *) (key), strlen(key))
+#define SH_EQUAL(tb, a, b) (strcmp(a, b) == 0)
+#define SH_SCOPE static inline
+#define SH_DEFINE
+#define SH_DECLARE
+#include "lib/simplehash.h"
+
+/* Set of range vars, to look them up without scanning cte_self_reference_range_vars */
+typedef struct CteSelfRefSetEntry
+{
+	uintptr_t	rv;
+	char		status;
+}			CteSelfRefSetEntry;
+
+#define SH_PREFIX cte_self_ref_set
+#define SH_ELEMENT_TYPE CteSelfRefSetEntry
+#define SH_KEY_TYPE uintptr_t
+#define SH_KEY rv
+#define SH_HASH_KEY(tb, key) hash_bytes((const unsigned char *) &(key), sizeof(uintptr_t))
+#define SH_EQUAL(tb, a, b) ((a) == (b))
+#define SH_SCOPE static inline
+#define SH_DEFINE
+#define SH_DECLARE
+#include "lib/simplehash.h"
+
 static char *range_var_to_name(RangeVar *rv);
 static bool cte_names_include(WalkState * state, char *relname);
 static void handle_with_clause(WithClause *with_clause, WalkState * state);
@@ -208,8 +246,17 @@ cte_self_reference_walker(Node *node, CteSelfReferenceContext * context)
 		/* Schema-qualified names never refer to a CTE. */
 		if (rv->schemaname == NULL && rv->relname != NULL &&
 			strcmp(rv->relname, context->ctename) == 0)
-			context->state->cte_self_reference_range_vars =
-				lappend(context->state->cte_self_reference_range_vars, rv);
+		{
+			WalkState  *state = context->state;
+			bool		found;
+
+			state->cte_self_reference_range_vars =
+				lappend(state->cte_self_reference_range_vars, rv);
+
+			if (state->cte_self_ref_set == NULL)
+				state->cte_self_ref_set = cte_self_ref_set_create(CurrentMemoryContext, 16, NULL);
+			cte_self_ref_set_insert(state->cte_self_ref_set, (uintptr_t) rv, &found);
+		}
 	}
 
 	if (!pg_query_raw_tree_walker_supports(node))
@@ -262,7 +309,16 @@ handle_with_clause(WithClause *with_clause, WalkState * state)
 			cte_self_reference_walker(cte->ctequery, &context);
 		}
 
-		state->cte_names = lappend(state->cte_names, pstrdup(cte->ctename));
+		{
+			char	   *name = pstrdup(cte->ctename);
+			bool		found;
+
+			state->cte_names = lappend(state->cte_names, name);
+
+			if (state->cte_name_set == NULL)
+				state->cte_name_set = cte_name_set_create(CurrentMemoryContext, 16, NULL);
+			cte_name_set_insert(state->cte_name_set, name, &found);
+		}
 	}
 }
 
@@ -740,26 +796,15 @@ range_var_to_name(RangeVar *rv)
 }
 
 /*
- * Walk through all collected cte_names, and compares them to relname.
- *
- * Returns true if any are an exact match, false otherwise.
+ * Returns true if relname is one of the CTE names collected so far.
  */
 static bool
 cte_names_include(WalkState * state, char *relname)
 {
-	if (relname == NULL)
+	if (relname == NULL || state->cte_name_set == NULL)
 		return false;
 
-	ListCell   *lc = NULL;
-
-	foreach(lc, state->cte_names)
-	{
-		char	   *ctename = lfirst(lc);
-
-		if (strcmp(ctename, relname) == 0)
-			return true;
-	}
-	return false;
+	return cte_name_set_lookup(state->cte_name_set, relname) != NULL;
 }
 
 /*
@@ -769,14 +814,10 @@ cte_names_include(WalkState * state, char *relname)
 static bool
 cte_self_reference_range_vars_include(WalkState * state, RangeVar *rv)
 {
-	ListCell   *lc = NULL;
+	if (state->cte_self_ref_set == NULL)
+		return false;
 
-	foreach(lc, state->cte_self_reference_range_vars)
-	{
-		if (lfirst(lc) == rv)
-			return true;
-	}
-	return false;
+	return cte_self_ref_set_lookup(state->cte_self_ref_set, (uintptr_t) rv) != NULL;
 }
 
 /*
