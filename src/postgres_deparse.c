@@ -248,6 +248,13 @@ typedef struct DeparseState
 
 	/* Set of indexes of comments already placed in the output query */
 	Bitmapset *emitted_comments;
+
+	/*
+	 * If the comments are in order of match location, the ones placed so far
+	 * are always the first ones, so we only track where the rest start.
+	 */
+	bool comments_sorted;
+	size_t next_comment;
 } DeparseState;
 
 static void deparseSelectStmt(DeparseState *state, SelectStmt *stmt, DeparseNodeContext context);
@@ -566,8 +573,22 @@ deparseAppendPartGroup(DeparseState *state, const char *keyword, DeparsePartInde
 }
 
 static void
+deparseAppendComment(DeparseState *state, PostgresDeparseComment *comment);
+
+static void
 deparseAppendCommentsIfNeeded(DeparseState *state, ParseLoc location)
 {
+	if (state->comments_sorted)
+	{
+		while (state->next_comment < state->opts->comment_count &&
+			   state->opts->comments[state->next_comment]->match_location <= location)
+		{
+			deparseAppendComment(state, state->opts->comments[state->next_comment]);
+			state->next_comment++;
+		}
+		return;
+	}
+
 	for (int i = 0; i < state->opts->comment_count; i++)
 	{
 		if (bms_is_member(i, state->emitted_comments))
@@ -577,35 +598,40 @@ deparseAppendCommentsIfNeeded(DeparseState *state, ParseLoc location)
 		if (comment->match_location > location)
 			continue;
 
-		// Emit one less leading newline if we already emitted one for formatting reasons
-		int newlines_before_comment = comment->newlines_before_comment;
-		if (state->opts->pretty_print && newlines_before_comment > 0 &&
-			deparseGetCurrentPartGroup(state)->keyword != NULL &&
-			deparseGetCurrentStringInfo(state)->len == 0)
-			newlines_before_comment -= 1;
-
-		for (int j = 0; j < newlines_before_comment; j++)
-		{
-			if (state->opts->pretty_print)
-				deparseAppendPart(state, false);
-			else
-				deparseAppendStringInfoChar(state, '\n');
-		}
-
-		deparseAppendStringInfoString(state, comment->str);
-
-		/* never merge comments with other parts */
-		deparseMarkCurrentPartNonMergable(state);
-
-		for (int j = 0; j < comment->newlines_after_comment; j++)
-		{
-			if (state->opts->pretty_print)
-				deparseAppendPart(state, false);
-			else
-				deparseAppendStringInfoChar(state, '\n');
-		}
-
+		deparseAppendComment(state, comment);
 		state->emitted_comments = bms_add_member(state->emitted_comments, i);
+	}
+}
+
+static void
+deparseAppendComment(DeparseState *state, PostgresDeparseComment *comment)
+{
+	// Emit one less leading newline if we already emitted one for formatting reasons
+	int newlines_before_comment = comment->newlines_before_comment;
+	if (state->opts->pretty_print && newlines_before_comment > 0 &&
+		deparseGetCurrentPartGroup(state)->keyword != NULL &&
+		deparseGetCurrentStringInfo(state)->len == 0)
+		newlines_before_comment -= 1;
+
+	for (int j = 0; j < newlines_before_comment; j++)
+	{
+		if (state->opts->pretty_print)
+			deparseAppendPart(state, false);
+		else
+			deparseAppendStringInfoChar(state, '\n');
+	}
+
+	deparseAppendStringInfoString(state, comment->str);
+
+	/* never merge comments with other parts */
+	deparseMarkCurrentPartNonMergable(state);
+
+	for (int j = 0; j < comment->newlines_after_comment; j++)
+	{
+		if (state->opts->pretty_print)
+			deparseAppendPart(state, false);
+		else
+			deparseAppendStringInfoChar(state, '\n');
 	}
 }
 
@@ -3419,6 +3445,16 @@ void deparseRawStmtOpts(StringInfo str, struct RawStmt *raw_stmt, PostgresDepars
 		state->opts->indent_size = 4;
 	if (state->opts->max_line_length == 0)
 		state->opts->max_line_length = 80;
+
+	state->comments_sorted = true;
+	for (size_t i = 1; i < state->opts->comment_count; i++)
+	{
+		if (state->opts->comments[i]->match_location < state->opts->comments[i - 1]->match_location)
+		{
+			state->comments_sorted = false;
+			break;
+		}
+	}
 
 	/* Check for any comments at the start of the statement */
 	if (state->opts->comment_count > 0)

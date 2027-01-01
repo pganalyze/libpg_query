@@ -651,11 +651,12 @@ static int check_deparse_with_comments(const char *query, bool reverse, const ch
 	return ret_code;
 }
 
-/* Many statements, each followed by a comment */
+/* Many statements, or many items in one statement, each followed by a comment */
 static int check_deparse_with_many_comments(void) {
 	int ret_code = EXIT_SUCCESS;
 	int n_stmts = 5000;
-	size_t size = n_stmts * 32 + 64;
+	int n_items = 50000;
+	size_t size = n_items * 16 + 64;
 	char *query = malloc(size);
 	char *expected = malloc(size);
 	char *q, *e;
@@ -668,6 +669,19 @@ static int check_deparse_with_many_comments(void) {
 	for (int i = 1; i < n_stmts; i++)
 		e += snprintf(e, size - (e - expected), "; -- c\n SELECT 1");
 	snprintf(e, size - (e - expected), " -- c");
+	if (check_deparse_with_comments(query, false, expected) != EXIT_SUCCESS)
+		ret_code = EXIT_FAILURE;
+
+	q = query;
+	e = expected;
+	q += snprintf(q, size - (q - query), "SELECT 1 /* c */");
+	e += snprintf(e, size - (e - expected), "SELECT 1");
+	for (int i = 1; i < n_items; i++)
+	{
+		q += snprintf(q, size - (q - query), ", 1 /* c */");
+		e += snprintf(e, size - (e - expected), ", /* c */1");
+	}
+	snprintf(e, size - (e - expected), " /* c */");
 	if (check_deparse_with_comments(query, false, expected) != EXIT_SUCCESS)
 		ret_code = EXIT_FAILURE;
 
