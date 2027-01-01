@@ -281,90 +281,185 @@ cmp_possible_truncations(const ListCell *a, const ListCell *b)
 	return pt_b->length - pt_a->length;
 }
 
+/* Replaces all occurrences in place, in a single pass over the string */
 static void
 global_replace(char *str, char *pattern, char *replacement)
 {
 	size_t		plen = strlen(pattern);
 	size_t		rlen = strlen(replacement);
-	char	   *s = str;
+	char	   *read = str;
+	char	   *write = str;
+	char	   *match;
 
 	Assert(plen >= rlen);
 
-	while ((s = strstr(s, pattern)) != NULL)
+	while ((match = strstr(read, pattern)) != NULL)
 	{
-		memcpy(s, replacement, rlen);
+		size_t		n = match - read;
 
-		/* Shift remainder of the string if needed */
-		if (plen > rlen)
-			memmove(s + rlen, s + plen, strlen(s + plen) + 1);
-
-		s += rlen;
+		memmove(write, read, n);
+		write += n;
+		memcpy(write, replacement, rlen);
+		write += rlen;
+		read = match + plen;
 	}
+
+	memmove(write, read, strlen(read) + 1);
 }
 
+/* The field a truncation replaces, with its original and truncated values */
+typedef struct
+{
+	void	  **field;
+	void	   *original;
+	void	   *truncated;
+}			TruncationSlot;
+
+static void
+init_truncation_slot(TruncationSlot * slot, PossibleTruncation * truncation)
+{
+	Node	   *node = truncation->node;
+	enum TruncationAttr attr = truncation->attr;
+
+	if (IsA(node, SelectStmt) && attr == TRUNCATION_TARGET_LIST)
+	{
+		slot->field = (void **) &castNode(SelectStmt, node)->targetList;
+		slot->truncated = list_make1(dummy_target());
+	}
+	else if (IsA(node, SelectStmt) && attr == TRUNCATION_WHERE_CLAUSE)
+	{
+		slot->field = (void **) &castNode(SelectStmt, node)->whereClause;
+		slot->truncated = dummy_column();
+	}
+	else if (IsA(node, SelectStmt) && attr == TRUNCATION_VALUES_LISTS)
+	{
+		slot->field = (void **) &castNode(SelectStmt, node)->valuesLists;
+		slot->truncated = list_make1(list_make1(dummy_column()));
+	}
+	else if (IsA(node, UpdateStmt) && attr == TRUNCATION_TARGET_LIST)
+	{
+		slot->field = (void **) &castNode(UpdateStmt, node)->targetList;
+		slot->truncated = list_make1(dummy_target());
+	}
+	else if (IsA(node, InsertStmt) && attr == TRUNCATION_COLS)
+	{
+		slot->field = (void **) &castNode(InsertStmt, node)->cols;
+		slot->truncated = list_make1(dummy_target());
+	}
+	else if (IsA(node, UpdateStmt) && attr == TRUNCATION_WHERE_CLAUSE)
+	{
+		slot->field = (void **) &castNode(UpdateStmt, node)->whereClause;
+		slot->truncated = dummy_column();
+	}
+	else if (IsA(node, DeleteStmt) && attr == TRUNCATION_WHERE_CLAUSE)
+	{
+		slot->field = (void **) &castNode(DeleteStmt, node)->whereClause;
+		slot->truncated = dummy_column();
+	}
+	else if (IsA(node, CopyStmt) && attr == TRUNCATION_WHERE_CLAUSE)
+	{
+		slot->field = (void **) &castNode(CopyStmt, node)->whereClause;
+		slot->truncated = dummy_column();
+	}
+	else if (IsA(node, IndexStmt) && attr == TRUNCATION_WHERE_CLAUSE)
+	{
+		slot->field = (void **) &castNode(IndexStmt, node)->whereClause;
+		slot->truncated = dummy_column();
+	}
+	else if (IsA(node, RuleStmt) && attr == TRUNCATION_WHERE_CLAUSE)
+	{
+		slot->field = (void **) &castNode(RuleStmt, node)->whereClause;
+		slot->truncated = dummy_column();
+	}
+	else if (IsA(node, CommonTableExpr) && attr == TRUNCATION_CTE_QUERY)
+	{
+		slot->field = (void **) &castNode(CommonTableExpr, node)->ctequery;
+		slot->truncated = dummy_select(NULL, (Node *) dummy_column(), NULL);
+	}
+	else if (IsA(node, InferClause) && attr == TRUNCATION_WHERE_CLAUSE)
+	{
+		slot->field = (void **) &castNode(InferClause, node)->whereClause;
+		slot->truncated = dummy_column();
+	}
+	else if (IsA(node, OnConflictClause) && attr == TRUNCATION_TARGET_LIST)
+	{
+		slot->field = (void **) &castNode(OnConflictClause, node)->targetList;
+		slot->truncated = list_make1(dummy_target());
+	}
+	else if (IsA(node, OnConflictClause) && attr == TRUNCATION_WHERE_CLAUSE)
+	{
+		slot->field = (void **) &castNode(OnConflictClause, node)->whereClause;
+		slot->truncated = dummy_column();
+	}
+	else
+		elog(ERROR, "apply_truncations() got unknown truncation type");
+
+	slot->original = *slot->field;
+}
+
+/* Deparses the tree with the first n_applied truncations applied */
+static StringInfo
+deparse_with_truncations(Node *tree, TruncationSlot * slots, int n_slots, int n_applied)
+{
+	StringInfo	output;
+
+	for (int i = 0; i < n_slots; i++)
+		*slots[i].field = i < n_applied ? slots[i].truncated : slots[i].original;
+
+	output = deparse_raw_stmt_list((List *) tree);
+
+	global_replace(output->data, "SELECT \"…\" AS \"…\"", "SELECT \"…\"");
+	global_replace(output->data, "SELECT WHERE \"…\"", "\"…\"");
+	global_replace(output->data, "\"…\"", "...");
+
+	return output;
+}
+
+/*
+ * Finds the fewest truncations (in sorted order) that make the output fit.
+ * Applying more truncations generally doesn't make the output longer, so
+ * this uses a binary search, instead of deparsing the tree again for each
+ * truncation.
+ */
 static void
 apply_truncations(Summary * summary, Node *tree, TruncationState * state, int truncation_limit)
 {
-	List	   *truncations = state->truncations;
+	int			n_slots = list_length(state->truncations);
+	TruncationSlot *slots = palloc0(Max(n_slots, 1) * sizeof(TruncationSlot));
 	StringInfo	output = NULL;
+	int			lo = 1;
+	int			hi = n_slots;
 	ListCell   *lc;
 
 	foreach(lc, state->truncations)
+		init_truncation_slot(&slots[foreach_current_index(lc)], lfirst(lc));
+
+	while (lo <= hi)
 	{
-		PossibleTruncation *truncation = lfirst(lc);
+		int			mid = lo + (hi - lo) / 2;
+		StringInfo	candidate = deparse_with_truncations(tree, slots, n_slots, mid);
 
-		Node	   *node = truncation->node;
-		enum TruncationAttr attr = truncation->attr;
-
-		if (IsA(node, SelectStmt) && attr == TRUNCATION_TARGET_LIST)
-			castNode(SelectStmt, node)->targetList = list_make1(dummy_target());
-		else if (IsA(node, SelectStmt) && attr == TRUNCATION_WHERE_CLAUSE)
-			castNode(SelectStmt, node)->whereClause = (Node *) dummy_column();
-		else if (IsA(node, SelectStmt) && attr == TRUNCATION_VALUES_LISTS)
-			castNode(SelectStmt, node)->valuesLists = list_make1(list_make1(dummy_column()));
-		else if (IsA(node, UpdateStmt) && attr == TRUNCATION_TARGET_LIST)
-			castNode(UpdateStmt, node)->targetList = list_make1(dummy_target());
-		else if (IsA(node, InsertStmt) && attr == TRUNCATION_COLS)
-			castNode(InsertStmt, node)->cols = list_make1(dummy_target());
-		else if (IsA(node, UpdateStmt) && attr == TRUNCATION_WHERE_CLAUSE)
-			castNode(UpdateStmt, node)->whereClause = (Node *) dummy_column();
-		else if (IsA(node, DeleteStmt) && attr == TRUNCATION_WHERE_CLAUSE)
-			castNode(DeleteStmt, node)->whereClause = (Node *) dummy_column();
-		else if (IsA(node, CopyStmt) && attr == TRUNCATION_WHERE_CLAUSE)
-			castNode(CopyStmt, node)->whereClause = (Node *) dummy_column();
-		else if (IsA(node, IndexStmt) && attr == TRUNCATION_WHERE_CLAUSE)
-			castNode(IndexStmt, node)->whereClause = (Node *) dummy_column();
-		else if (IsA(node, RuleStmt) && attr == TRUNCATION_WHERE_CLAUSE)
-			castNode(RuleStmt, node)->whereClause = (Node *) dummy_column();
-		else if (IsA(node, CommonTableExpr) && attr == TRUNCATION_CTE_QUERY)
-			castNode(CommonTableExpr, node)->ctequery = dummy_select(NULL, (Node *) dummy_column(), NULL);
-		else if (IsA(node, InferClause) && attr == TRUNCATION_WHERE_CLAUSE)
-			castNode(InferClause, node)->whereClause = (Node *) dummy_column();
-		else if (IsA(node, OnConflictClause) && attr == TRUNCATION_TARGET_LIST)
-			castNode(OnConflictClause, node)->targetList = list_make1(dummy_target());
-		else if (IsA(node, OnConflictClause) && attr == TRUNCATION_WHERE_CLAUSE)
-			castNode(OnConflictClause, node)->whereClause = (Node *) dummy_column();
-		else
-			elog(ERROR, "apply_truncations() got unknown truncation type");
-
-		if (output)
-			destroyStringInfo(output);
-		output = deparse_raw_stmt_list((List *) tree);
-
-		global_replace(output->data, "SELECT \"…\" AS \"…\"", "SELECT \"…\"");
-		global_replace(output->data, "SELECT WHERE \"…\"", "\"…\"");
-		global_replace(output->data, "\"…\"", "...");
-
-		if (strlen(output->data) <= truncation_limit)
+		if (strlen(candidate->data) <= truncation_limit)
 		{
-			summary->truncated_query = output->data;
-			return;
+			if (output)
+				destroyStringInfo(output);
+			output = candidate;
+			hi = mid - 1;
+		}
+		else
+		{
+			destroyStringInfo(candidate);
+			lo = mid + 1;
 		}
 	}
 
-	if (!output)
-		output = deparse_raw_stmt_list((List *) tree);
+	if (output)
+	{
+		summary->truncated_query = output->data;
+		return;
+	}
 
+	output = deparse_with_truncations(tree, slots, n_slots, n_slots);
 	truncate_mbstr(output->data, truncation_limit);
 	summary->truncated_query = output->data;
 }
