@@ -768,6 +768,10 @@ deparseStringLiteral(DeparseState *state, const char *val)
 {
 	const char *valptr;
 
+	/* An empty string becomes NULL in the Protobuf parse tree */
+	if (val == NULL)
+		val = "";
+
 	/*
 	 * Rather than making assumptions about the remote server's value of
 	 * standard_conforming_strings, always use E'foo' syntax if there are any
@@ -6362,7 +6366,7 @@ static void deparseCreateConversionStmt(DeparseState *state, CreateConversionStm
 	deparseAppendStringInfoString(state, " TO ");
 	deparseStringLiteral(state, create_conversion_stmt->to_encoding_name);
 
-	deparseAppendStringInfoString(state, "FROM ");
+	deparseAppendStringInfoString(state, " FROM ");
 	deparseAnyName(state, create_conversion_stmt->func_name);
 }
 
