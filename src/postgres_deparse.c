@@ -80,7 +80,7 @@ pg_query_require_value_node(void *ptr, const char *file, int line)
 #define boolVal(v)	(castNode(Boolean, pg_query_require_value_node((v), __FILE__, __LINE__))->boolval)
 #define strVal(v)	(castNode(String, pg_query_require_value_node((v), __FILE__, __LINE__))->sval)
 
-static inline void *
+static inline Node *
 pg_query_checked_list_nth(const List *l, int n, const char *file, int line)
 {
 	if (l == NIL || n < 0 || n >= list_length(l))
@@ -89,7 +89,7 @@ pg_query_checked_list_nth(const List *l, int n, const char *file, int line)
 	return list_nth(l, n);
 }
 
-static inline void *
+static inline Node *
 pg_query_checked_list_last(const List *l, const char *file, int line)
 {
 	if (l == NIL)
@@ -97,16 +97,31 @@ pg_query_checked_list_last(const List *l, const char *file, int line)
 	return list_nth(l, list_length(l) - 1);
 }
 
+/*
+ * A list cell holds a bare pointer, so a list item handed straight to a typed
+ * pointer (e.g. "IndexElem *elem = lfirst(lc)") would bypass castNode(). These
+ * therefore yield a Node *, and implicitly converting that to another pointer
+ * type is made a compile error (-Wincompatible-pointer-types) where the
+ * compiler supports it, so every such access goes through castNode() or
+ * lfirst_node()/linitial_node()/etc. (Items of the deparser's own lists, such
+ * as DeparseStatePart, are not nodes and are cast explicitly.)
+ */
+#undef lfirst
 #undef linitial
 #undef lsecond
 #undef lthird
 #undef lfourth
 #undef llast
+#define lfirst(lc)	((Node *) (lc)->ptr_value)
 #define linitial(l)	pg_query_checked_list_nth((l), 0, __FILE__, __LINE__)
 #define lsecond(l)	pg_query_checked_list_nth((l), 1, __FILE__, __LINE__)
 #define lthird(l)	pg_query_checked_list_nth((l), 2, __FILE__, __LINE__)
 #define lfourth(l)	pg_query_checked_list_nth((l), 3, __FILE__, __LINE__)
 #define llast(l)	pg_query_checked_list_last((l), __FILE__, __LINE__)
+
+#if defined(__GNUC__)
+#pragma GCC diagnostic error "-Wincompatible-pointer-types"
+#endif
 #endif
 
 /*
@@ -1976,7 +1991,7 @@ static void deparseAggrArgs(DeparseState *state, List *aggr_args)
 	Assert(list_length(aggr_args) == 2);
 
 	ListCell *lc = NULL;
-	List *args = linitial(aggr_args);
+	List *args = linitial_node(List, aggr_args);
 	int order_by_pos = intVal(lsecond(aggr_args));
 
 	deparseAppendStringInfoChar(state, '(');
@@ -3156,7 +3171,7 @@ static void deparseSelectStmt(DeparseState *state, SelectStmt *stmt, DeparseNode
 				foreach(lc, stmt->valuesLists)
 				{
 					deparseAppendStringInfoChar(state, '(');
-					deparseExprList(state, lfirst(lc));
+					deparseExprList(state, lfirst_node(List, lc));
 					deparseAppendStringInfoChar(state, ')');
 					if (lnext(stmt->valuesLists, lc))
 						deparseAppendCommaAndPart(state);
@@ -3677,8 +3692,7 @@ static void deparseFuncCall(DeparseState *state, FuncCall *func_call)
 		if (list_length(func_call->args) == 2)
 		{
 			deparseAppendStringInfoString(state, ", ");
-			Assert(IsA(lsecond(func_call->args), A_Const));
-			A_Const *aconst = lsecond(func_call->args);
+			A_Const *aconst = lsecond_node(A_Const, func_call->args);
 			deparseValue(state, &aconst->val, DEPARSE_NODE_CONTEXT_NONE);
 		}
 		deparseAppendStringInfoChar(state, ')');
@@ -3698,8 +3712,7 @@ static void deparseFuncCall(DeparseState *state, FuncCall *func_call)
 		deparseAppendStringInfoString(state, " IS ");
 		if (list_length(func_call->args) == 2)
 		{
-			Assert(IsA(lsecond(func_call->args), A_Const));
-			A_Const *aconst = lsecond(func_call->args);
+			A_Const *aconst = lsecond_node(A_Const, func_call->args);
 			deparseValue(state, &aconst->val, DEPARSE_NODE_CONTEXT_NONE);
 		}
 		deparseAppendStringInfoString(state, " NORMALIZED ");
@@ -4090,11 +4103,10 @@ static void deparseAExpr(DeparseState *state, A_Expr* a_expr, DeparseNodeContext
 			return;
 		case AEXPR_IN: /* [NOT] IN - name must be "=" or "<>" */
 			Assert(list_length(a_expr->name) == 1);
-			Assert(IsA(linitial(a_expr->name), String));
 			Assert(IsA(a_expr->rexpr, List));
 			deparseExprOperand(state, a_expr->lexpr, prec, DEPARSE_OPERAND_LEFT, context);
 			deparseAppendStringInfoChar(state, ' ');
-			name = ((union ValUnion *) linitial(a_expr->name))->sval.sval;
+			name = strVal(linitial(a_expr->name));
 			if (strcmp(name, "=") == 0) {
 				deparseAppendStringInfoString(state, "IN ");
 			} else if (strcmp(name, "<>") == 0) {
@@ -4111,11 +4123,10 @@ static void deparseAExpr(DeparseState *state, A_Expr* a_expr, DeparseNodeContext
 			return;
 		case AEXPR_LIKE: /* [NOT] LIKE - name must be "~~" or "!~~" */
 			Assert(list_length(a_expr->name) == 1);
-			Assert(IsA(linitial(a_expr->name), String));
 			deparseExprOperand(state, a_expr->lexpr, prec, DEPARSE_OPERAND_LEFT, context);
 			deparseAppendStringInfoChar(state, ' ');
 
-			name = ((union ValUnion *) linitial(a_expr->name))->sval.sval;
+			name = strVal(linitial(a_expr->name));
 			if (strcmp(name, "~~") == 0) {
 				deparseAppendStringInfoString(state, "LIKE ");
 			} else if (strcmp(name, "!~~") == 0) {
@@ -4128,11 +4139,10 @@ static void deparseAExpr(DeparseState *state, A_Expr* a_expr, DeparseNodeContext
 			return;
 		case AEXPR_ILIKE: /* [NOT] ILIKE - name must be "~~*" or "!~~*" */
 			Assert(list_length(a_expr->name) == 1);
-			Assert(IsA(linitial(a_expr->name), String));
 			deparseExprOperand(state, a_expr->lexpr, prec, DEPARSE_OPERAND_LEFT, context);
 			deparseAppendStringInfoChar(state, ' ');
 
-			name = ((union ValUnion *) linitial(a_expr->name))->sval.sval;
+			name = strVal(linitial(a_expr->name));
 			if (strcmp(name, "~~*") == 0) {
 				deparseAppendStringInfoString(state, "ILIKE ");
 			} else if (strcmp(name, "!~~*") == 0) {
@@ -4145,11 +4155,10 @@ static void deparseAExpr(DeparseState *state, A_Expr* a_expr, DeparseNodeContext
 			return;
 		case AEXPR_SIMILAR: /* [NOT] SIMILAR - name must be "~" or "!~" */
 			Assert(list_length(a_expr->name) == 1);
-			Assert(IsA(linitial(a_expr->name), String));
 			deparseExprOperand(state, a_expr->lexpr, prec, DEPARSE_OPERAND_LEFT, context);
 			deparseAppendStringInfoChar(state, ' ');
 
-			name = ((union ValUnion *) linitial(a_expr->name))->sval.sval;
+			name = strVal(linitial(a_expr->name));
 			if (strcmp(name, "~") == 0) {
 				deparseAppendStringInfoString(state, "SIMILAR TO ");
 			} else if (strcmp(name, "!~") == 0) {
@@ -4605,8 +4614,8 @@ static void deparseRangeFunction(DeparseState *state, RangeFunction *range_func)
 	}
 	else
 	{
-		Assert(list_length(linitial(range_func->functions)) == 2);
-		deparseFuncExprWindowless(state, linitial(linitial(range_func->functions)));
+		Assert(list_length(linitial_node(List, range_func->functions)) == 2);
+		deparseFuncExprWindowless(state, linitial(linitial_node(List, range_func->functions)));
 	}
 	deparseAppendStringInfoChar(state, ' ');
 
@@ -4878,11 +4887,11 @@ static void deparseTypeName(DeparseState *state, TypeName *type_name)
 		foreach(lc, type_name->typmods)
 		{
 			if (IsA(lfirst(lc), A_Const))
-				deparseAConst(state, lfirst(lc));
+				deparseAConst(state, lfirst_node(A_Const, lc));
 			else if (IsA(lfirst(lc), ParamRef))
-				deparseParamRef(state, lfirst(lc));
+				deparseParamRef(state, lfirst_node(ParamRef, lc));
 			else if (IsA(lfirst(lc), ColumnRef))
-				deparseColumnRef(state, lfirst(lc));
+				deparseColumnRef(state, lfirst_node(ColumnRef, lc));
 			else
 				Assert(false);
 
@@ -5295,7 +5304,7 @@ static void deparseInferClause(DeparseState *state, InferClause *infer_clause)
 		deparseAppendStringInfoChar(state, '(');
 		foreach(lc, infer_clause->indexElems)
 		{
-			deparseIndexElem(state, lfirst(lc));
+			deparseIndexElem(state, lfirst_node(IndexElem, lc));
 			if (lnext(infer_clause->indexElems, lc))
 				deparseAppendStringInfoString(state, ", ");
 		}
@@ -6215,21 +6224,18 @@ static void deparseCreateFunctionStmt(DeparseState *state, CreateFunctionStmt *c
 		else
 		{
 			deparseAppendStringInfoString(state, "BEGIN ATOMIC ");
-			if (IsA(create_function_stmt->sql_body, List), linitial((List *) create_function_stmt->sql_body) != NULL)
+			List *body_stmt_list = linitial_node(List, castNode(List, create_function_stmt->sql_body));
+			foreach(lc, body_stmt_list)
 			{
-				List *body_stmt_list = castNode(List, linitial((List *) create_function_stmt->sql_body));
-				foreach(lc, body_stmt_list)
+				if (IsA(lfirst(lc), ReturnStmt))
 				{
-					if (IsA(lfirst(lc), ReturnStmt))
-					{
-						deparseReturnStmt(state, lfirst_node(ReturnStmt, lc));
-						deparseAppendStringInfoString(state, "; ");
-					}
-					else
-					{
-						deparseStmt(state, lfirst(lc));
-						deparseAppendStringInfoString(state, "; ");
-					}
+					deparseReturnStmt(state, lfirst_node(ReturnStmt, lc));
+					deparseAppendStringInfoString(state, "; ");
+				}
+				else
+				{
+					deparseStmt(state, lfirst(lc));
+					deparseAppendStringInfoString(state, "; ");
 				}
 			}
 			
@@ -7193,7 +7199,7 @@ static void deparseDropStmt(DeparseState *state, DropStmt *drop_stmt)
 		case OBJECT_RULE:
 		case OBJECT_TRIGGER:
 			Assert(list_length(drop_stmt->objects) == 1);
-			l = linitial(drop_stmt->objects);
+			l = linitial_node(List, drop_stmt->objects);
 			deparseColId(state, strVal(llast(l)));
 			deparseAppendStringInfoString(state, " ON ");
 			deparseAnyNameSkipLast(state, l);
@@ -7201,7 +7207,7 @@ static void deparseDropStmt(DeparseState *state, DropStmt *drop_stmt)
 			break;
 		case OBJECT_CAST:
 			Assert(list_length(drop_stmt->objects) == 1);
-			l = linitial(drop_stmt->objects);
+			l = linitial_node(List, drop_stmt->objects);
 			Assert(list_length(l) == 2);
 			deparseAppendStringInfoChar(state, '(');
 			deparseTypeName(state, castNode(TypeName, linitial(l)));
@@ -7213,7 +7219,7 @@ static void deparseDropStmt(DeparseState *state, DropStmt *drop_stmt)
 		case OBJECT_OPFAMILY:
 		case OBJECT_OPCLASS:
 			Assert(list_length(drop_stmt->objects) == 1);
-			l = linitial(drop_stmt->objects);
+			l = linitial_node(List, drop_stmt->objects);
 			deparseAnyNameSkipFirst(state, l);
 			deparseAppendStringInfoString(state, " USING ");
 			deparseColId(state, strVal(linitial(l)));
@@ -7221,7 +7227,7 @@ static void deparseDropStmt(DeparseState *state, DropStmt *drop_stmt)
 			break;
 		case OBJECT_TRANSFORM:
 			Assert(list_length(drop_stmt->objects) == 1);
-			l = linitial(drop_stmt->objects);
+			l = linitial_node(List, drop_stmt->objects);
 			deparseAppendStringInfoString(state, "FOR ");
 			deparseTypeName(state, castNode(TypeName, linitial(l)));
 			deparseAppendStringInfoString(state, " LANGUAGE ");
@@ -10384,7 +10390,7 @@ static void deparseCreateAmStmt(DeparseState *state, CreateAmStmt *create_am_stm
 static void deparsePublicationObjectList(DeparseState *state, List *pubobjects) {
 	const ListCell *lc;
 	foreach(lc, pubobjects) {
-		PublicationObjSpec *obj = lfirst(lc);
+		PublicationObjSpec *obj = lfirst_node(PublicationObjSpec, lc);
 
 		switch (obj->pubobjtype) {
 			case PUBLICATIONOBJ_TABLE:
@@ -10711,7 +10717,7 @@ static void deparseCommentStmt(DeparseState *state, CommentStmt *comment_stmt)
 			l = castNode(List, comment_stmt->object);
 			deparseAppendStringInfoString(state, quote_identifier(strVal(llast(l))));
 			deparseAppendStringInfoString(state, " ON DOMAIN ");
-			deparseTypeName(state, linitial(l));
+			deparseTypeName(state, linitial_node(TypeName, l));
 			break;
 		case OBJECT_TRANSFORM:
 			l = castNode(List, comment_stmt->object);
@@ -10788,7 +10794,7 @@ static void deparseCreateStatsStmt(DeparseState *state, CreateStatsStmt *create_
 	deparseAppendStringInfoString(state, "ON ");
 	foreach (lc, create_stats_stmt->exprs)
 	{
-		deparseStatsElem(state, lfirst(lc));
+		deparseStatsElem(state, lfirst_node(StatsElem, lc));
 		if (lnext(create_stats_stmt->exprs, lc))
 			deparseAppendStringInfoString(state, ", ");
 	}
@@ -10871,17 +10877,17 @@ static void deparseAlterTSConfigurationStmt(DeparseState *state, AlterTSConfigur
 			break;
 		case ALTER_TSCONFIG_REPLACE_DICT:
 			deparseAppendStringInfoString(state, "ALTER MAPPING REPLACE ");
-			deparseAnyName(state, linitial(alter_ts_configuration_stmt->dicts));
+			deparseAnyName(state, linitial_node(List, alter_ts_configuration_stmt->dicts));
 			deparseAppendStringInfoString(state, " WITH ");
-			deparseAnyName(state, lsecond(alter_ts_configuration_stmt->dicts));
+			deparseAnyName(state, lsecond_node(List, alter_ts_configuration_stmt->dicts));
 			break;
 		case ALTER_TSCONFIG_REPLACE_DICT_FOR_TOKEN:
 			deparseAppendStringInfoString(state, "ALTER MAPPING FOR ");
 			deparseNameList(state, alter_ts_configuration_stmt->tokentype);
 			deparseAppendStringInfoString(state, " REPLACE ");
-			deparseAnyName(state, linitial(alter_ts_configuration_stmt->dicts));
+			deparseAnyName(state, linitial_node(List, alter_ts_configuration_stmt->dicts));
 			deparseAppendStringInfoString(state, " WITH ");
-			deparseAnyName(state, lsecond(alter_ts_configuration_stmt->dicts));
+			deparseAnyName(state, lsecond_node(List, alter_ts_configuration_stmt->dicts));
 			break;
 		case ALTER_TSCONFIG_DROP_MAPPING:
 			deparseAppendStringInfoString(state, "DROP MAPPING ");
@@ -11628,7 +11634,7 @@ static void deparseJsonValueExprList(DeparseState *state, List *exprs)
 	ListCell *lc;
 	foreach(lc, exprs)
 	{
-		deparseJsonValueExpr(state, lfirst(lc));
+		deparseJsonValueExpr(state, lfirst_node(JsonValueExpr, lc));
 		removeTrailingSpace(state);
 		if (lnext(exprs, lc))
 			deparseAppendStringInfoString(state, ", ");
@@ -11650,7 +11656,7 @@ static void deparseJsonKeyValueList(DeparseState *state, List *exprs)
 	ListCell *lc;
 	foreach(lc, exprs)
 	{
-		deparseJsonKeyValue(state, lfirst(lc));
+		deparseJsonKeyValue(state, lfirst_node(JsonKeyValue, lc));
 		removeTrailingSpace(state);
 		if (lnext(exprs, lc))
 			deparseAppendStringInfoString(state, ", ");

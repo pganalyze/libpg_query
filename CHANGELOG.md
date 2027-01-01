@@ -24,6 +24,11 @@ All versions are tagged by the major Postgres version, plus a minor/patch versio
     (e.g. Query.queryId, Var.varnosyn) and fixes several wrong enum values
     (e.g. AggSplit, ScanDirection). Comments and non-node structs are no
     longer included, and the JSON formatting has changed.
+* Deparser: Check the node type of list items before using them
+  - The strict checks missed list items that were assigned to a typed pointer
+    without `castNode()`. A parse tree with an unexpected node type in one of these
+    places could crash the deparser or return incomplete SQL, and now returns an
+    error.
 * Deparser: Quote function parameter names and named call arguments
   - Names that need quoting (keywords, upper case letters, spaces) were written
     as is, which produced invalid SQL or folded the name to lower case. Window
