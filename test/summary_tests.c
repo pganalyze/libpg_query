@@ -1263,3 +1263,28 @@ void it_handles_schema_qualified_columns(TestState* test_state) {
 	TEST_ASSERT_LIST_LENGTH(result.filter_columns, 1);
 	TEST_SUMMARY_ASSERT_FILTER_COLUMN(result.filter_columns, "a", "b", "c");
 }
+
+void it_outputs_aliases_sorted_by_name(TestState* test_state) {
+	TEST_INIT();
+	PgQuerySummaryParseResult result = pg_query_summary("SELECT * FROM t9 z9, t1 z1, t5 z5, t3 z3, t7 z7, t2 z2", 0, -1);
+	const char *keys[] = {"z1", "z2", "z3", "z5", "z7", "z9"};
+	size_t prev_pos = 0;
+
+	/* The alias names only occur as map keys in the output, so their positions give the order */
+	for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
+		size_t pos = 0;
+
+		while (pos + 2 <= result.summary.len && memcmp(result.summary.data + pos, keys[i], 2) != 0)
+			pos++;
+
+		if (result.error != NULL || pos + 2 > result.summary.len)
+			TEST_FAIL("  FAIL: Expected alias %s in the summary output\n", keys[i]);
+		else if (i > 0 && pos < prev_pos)
+			TEST_FAIL("  FAIL: Expected alias %s after %s in the summary output\n", keys[i], keys[i - 1]);
+		else
+			TEST_PASS();
+		prev_pos = pos;
+	}
+
+	pg_query_free_summary_parse_result(result);
+}
