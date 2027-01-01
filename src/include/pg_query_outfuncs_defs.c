@@ -1121,7 +1121,10 @@ _outResTarget(OUT_TYPE(ResTarget, ResTarget) out, const ResTarget *node)
 static void
 _outMultiAssignRef(OUT_TYPE(MultiAssignRef, MultiAssignRef) out, const MultiAssignRef *node)
 {
-  WRITE_NODE_PTR_FIELD(MultiAssignRef, source, source, source);
+  if (node->colno == 1)
+  {
+    WRITE_NODE_PTR_FIELD(MultiAssignRef, source, source, source);
+  }
   WRITE_INT_FIELD(MultiAssignRef, colno, colno, colno);
   WRITE_INT_FIELD(MultiAssignRef, ncolumns, ncolumns, ncolumns);
 }

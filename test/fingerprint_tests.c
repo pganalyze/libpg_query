@@ -101,6 +101,13 @@ const char* tests[] = {
   "fd5c248c0e642ce4",
   "UPDATE x SET z = now()",
   "a222eaabaa1e7cb1",
+  "UPDATE x SET (a, b) = (1, 2)",
+  "d4af274916888abc",
+  "UPDATE x SET (a, b, c) = (SELECT d, e, f FROM y WHERE y.id = x.id)",
+  "8e609b3536d9e32c",
+  // Each column shares the source, so nesting must not multiply the work
+  "SELECT(WITH x AS(UPDATE t SET(a,a,a,a,a,a,a,a)=(WITH x AS(UPDATE t SET(a,a,a,a,a,a,a,a)=(WITH x AS(UPDATE t SET(a,a,a,a,a,a,a,a)=(WITH x AS(UPDATE t SET(a,a,a,a,a,a,a,a)=(WITH x AS(UPDATE t SET(a,a,a,a,a,a,a,a)=(WITH x AS(UPDATE t SET(a,a,a,a,a,a,a,a)=(WITH x AS(UPDATE t SET(a,a,a,a,a,a,a,a)=(WITH x AS(UPDATE t SET(a,a,a,a,a,a,a,a)=(1,2,3,4,5,6,7,8))SELECT))SELECT))SELECT))SELECT))SELECT))SELECT))SELECT))SELECT)",
+  "4de2e66bb2c663ba",
   "CREATE TEMPORARY TABLE my_temp_table (test_id integer NOT NULL) ON COMMIT DROP",
   "a6d58d968d06bbad",
   "CREATE TEMPORARY TABLE my_temp_table AS SELECT 1",

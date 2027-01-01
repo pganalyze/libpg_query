@@ -268,6 +268,7 @@ sub generate
 	my %exclude = map { $_ => 1 } @{ $ov->{outfuncs_exclude_nodes} || [] };
 	my %skip_fields = %{ $ov->{outfuncs_skip_fields} || {} };
 	my %outname_overrides = %{ $ov->{outfuncs_outname_overrides} || {} };
+	my %write_conditions = %{ $ov->{outfuncs_write_conditions} || {} };
 	my %explicit_tag =
 	  map { $_ => 1 } @{ $ov->{outfuncs_explicit_tag_nodes} || [] };
 
@@ -315,7 +316,15 @@ sub generate
 			# Adds a field, optionally with out/read macro calls
 			my $add = sub {
 				my ($write_macro, $read_macro, $proto_type) = @_;
-				$out .= "  $write_macro;\n" if defined $write_macro;
+				my $cond = $write_conditions{"$policy_node.$f"};
+				if (defined $write_macro && defined $cond)
+				{
+					$out .= "  if ($cond)\n  {\n    $write_macro;\n  }\n";
+				}
+				elsif (defined $write_macro)
+				{
+					$out .= "  $write_macro;\n";
+				}
 				$read .= "  $read_macro;\n" if defined $read_macro;
 				$msg .=
 				  "  $proto_type $o = $field_no [json_name=\"$j\"];\n";

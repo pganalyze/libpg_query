@@ -32,6 +32,14 @@ All versions are tagged by the major Postgres version, plus a minor/patch versio
 * Normalize: Replace the whole constant if a minus sign is followed by parentheses or another minus sign
   - Previously this produced invalid SQL that still had the constant in it
     (e.g. `SELECT -(1)` became `SELECT $11)`).
+* Only process the shared source of a multi-column SET once
+  - Every column of `SET (a, b, ...) = source` refers to the same source, which
+    parse tree output, fingerprinting and the tree walker processed once per
+    column. Nesting multiplied this, so a short query could take minutes of
+    CPU time or tens of GB of memory.
+  - This changes the fingerprint of queries that use a multi-column SET, and
+    the parse tree output no longer repeats the source for columns after the
+    first. The Protobuf message is unchanged.
 * **Breaking change:** PL/pgSQL parse trees are now generated from Postgres' plpgsql.h, and can be output as Protobuf
   - The new `pg_query_parse_plpgsql_protobuf` returns the trees as a
     `PLpgSQLParseResult` Protobuf message
