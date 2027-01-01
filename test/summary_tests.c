@@ -1263,3 +1263,23 @@ void it_handles_schema_qualified_columns(TestState* test_state) {
 	TEST_ASSERT_LIST_LENGTH(result.filter_columns, 1);
 	TEST_SUMMARY_ASSERT_FILTER_COLUMN(result.filter_columns, "a", "b", "c");
 }
+
+void it_handles_many_ctes(TestState* test_state) {
+	TEST_INIT();
+	int n = 20000;
+	StringInfoData sql;
+
+	/* Every other FROM item refers to a CTE, the others to tables */
+	initStringInfo(&sql);
+	appendStringInfoString(&sql, "WITH ");
+	for (int i = 0; i < n; i++)
+		appendStringInfo(&sql, "%sc%d AS (SELECT 1)", i > 0 ? ", " : "", i);
+	appendStringInfoString(&sql, " SELECT * FROM ");
+	for (int i = 0; i < n; i++)
+		appendStringInfo(&sql, "%s%c%d", i > 0 ? ", " : "", i % 2 == 0 ? 'c' : 't', i);
+
+	Summary result = summary(sql.data, 0, -1);
+	TEST_ASSERT_LIST_LENGTH(result.cte_names, n);
+	TEST_ASSERT_LIST_LENGTH(result.tables, n / 2);
+	TEST_SUMMARY_ASSERT_TABLES(result.tables, ((char*[]){"t1", "t3", "t19999", NULL}));
+}

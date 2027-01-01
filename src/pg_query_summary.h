@@ -67,6 +67,8 @@ typedef struct
 	List	   *range_vars;		/* List of RangeVarWithContext * */
 	List	   *cte_names;		/* list of CommonTableExpr */
 	List	   *cte_self_reference_range_vars;	/* List of RangeVar * */
+	struct cte_name_set_hash *cte_name_set; /* cte_names, for lookups */
+	struct cte_self_ref_set_hash *cte_self_ref_set; /* cte_self_reference_range_vars, for lookups */
 	List	   *filter_columns; /* List of FilterColumn * */
 	bool		save_filter_columns;	/* If true, we should be adding to
 										 * filter columns. */

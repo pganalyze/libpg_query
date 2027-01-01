@@ -177,6 +177,38 @@ char_truncate_works(TestState * test_state)
 	TEST_ASSERT_STR_EQUAL(result.truncated_query, output);;
 }
 
+void
+it_applies_only_the_truncations_needed(TestState * test_state)
+{
+	TEST_INIT();
+	char	   *query = "SELECT a FROM t WHERE x = 1111111; SELECT b FROM t WHERE y = 22222 AND w = 4; SELECT c FROM t WHERE z = 3";
+	Summary		result = summary(query, 0, 90);
+
+	TEST_ASSERT_STR_EQUAL(result.truncated_query, "SELECT a FROM t WHERE x = 1111111; SELECT b FROM t WHERE ...; SELECT c FROM t WHERE z = 3");
+}
+
+void
+it_truncates_many_statements(TestState * test_state)
+{
+	TEST_INIT();
+	int			n = 5000;
+	StringInfoData query;
+	StringInfoData expected;
+
+	initStringInfo(&query);
+	initStringInfo(&expected);
+	for (int i = 0; i < n; i++)
+	{
+		appendStringInfoString(&query, i > 0 ? "; SELECT a WHERE b = 1" : "SELECT a WHERE b = 1");
+		appendStringInfoString(&expected, i > 0 ? "; SELECT a WHERE ..." : "SELECT a WHERE ...");
+	}
+
+	/* Each statement needs its WHERE clause truncated to fit */
+	Summary		result = summary(query.data, 0, expected.len);
+
+	TEST_ASSERT_STR_EQUAL(result.truncated_query, expected.data);
+}
+
 int
 main(int argc, char *argv[])
 {
@@ -195,6 +227,8 @@ main(int argc, char *argv[])
 		&it_does_not_segfault_on_target_list_from_CTE_already_removed_from_possible_truncations,
 		&it_handles_CREATE_INDEX,
 		&char_truncate_works,
+		&it_applies_only_the_truncations_needed,
+		&it_truncates_many_statements,
 		NULL
 	};
 
