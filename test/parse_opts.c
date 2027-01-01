@@ -28,6 +28,26 @@ int main() {
     pg_query_free_parse_result(result);
   }
 
+  /* A failed parse with options must not change how later calls tokenize */
+  {
+    PgQueryParseResult failed = pg_query_parse_opts("SELECT 'a' +", PG_QUERY_DISABLE_STANDARD_CONFORMING_STRINGS);
+    PgQueryNormalizeResult norm = pg_query_normalize("SELECT 'a\\' , 'b'");
+
+    if (failed.error == NULL) {
+      ret_code = -1;
+      printf("expected an error for the failing parse\n");
+    } else if (norm.error != NULL || strcmp(norm.normalized_query, "SELECT $1 , $2") != 0) {
+      ret_code = -1;
+      printf("INVALID normalize result after a failed parse with options\nexpected: SELECT $1 , $2\n  actual:  %s\n",
+             norm.error ? norm.error->message : norm.normalized_query);
+    } else {
+      printf(".");
+    }
+
+    pg_query_free_parse_result(failed);
+    pg_query_free_normalize_result(norm);
+  }
+
   printf("\n");
 
   pg_query_exit();
