@@ -12,6 +12,7 @@
 #include <limits.h>
 
 static PostgresDeparseOpts * copy_deparse_opts_for_stmt(RawStmt *raw_stmt, PostgresDeparseOpts * opts, size_t start, size_t end);
+static bool comments_are_sorted(PostgresDeparseOpts * opts);
 
 PgQueryDeparseResult
 pg_query_deparse_protobuf(PgQueryProtobuf parse_tree)
@@ -33,6 +34,9 @@ pg_query_deparse_protobuf_opts(PgQueryProtobuf parse_tree, PostgresDeparseOpts o
 		StringInfoData str;
 		List	   *stmts = pg_query_protobuf_to_nodes(parse_tree);
 		size_t		prev_end = 0;
+		bool		split_comments = list_length(stmts) > 1 && opts.comment_count > 0;
+		bool		sorted = split_comments && comments_are_sorted(&opts);
+		size_t		next_comment = 0;
 
 		initStringInfo(&str);
 
@@ -45,11 +49,26 @@ pg_query_deparse_protobuf_opts(PgQueryProtobuf parse_tree, PostgresDeparseOpts o
 			 * If we have more than one statement, and we have comments, we
 			 * split them up by statement
 			 */
-			if (list_length(stmts) > 1 && opts.comment_count > 0)
+			if (split_comments)
 			{
 				size_t		end = is_last ? INT_MAX : (raw_stmt->stmt_location + raw_stmt->stmt_len);
 
-				stmt_opts = copy_deparse_opts_for_stmt(raw_stmt, &opts, prev_end, end);
+				if (sorted)
+				{
+					/* The statement's comments are the next ones up to its end */
+					size_t		first = next_comment;
+
+					while (next_comment < opts.comment_count &&
+						   (size_t) opts.comments[next_comment]->match_location < end)
+						next_comment++;
+
+					stmt_opts = palloc(sizeof(PostgresDeparseOpts));
+					memcpy(stmt_opts, &opts, sizeof(PostgresDeparseOpts));
+					stmt_opts->comments = opts.comments + first;
+					stmt_opts->comment_count = next_comment - first;
+				}
+				else
+					stmt_opts = copy_deparse_opts_for_stmt(raw_stmt, &opts, prev_end, end);
 				prev_end = end;
 			}
 
@@ -89,14 +108,40 @@ pg_query_deparse_protobuf_opts(PgQueryProtobuf parse_tree, PostgresDeparseOpts o
 	return result;
 }
 
+/*
+ * Whether the comments are in order of their (non-negative) match location, as
+ * pg_query_deparse_comments_for_query returns them. Each statement's comments
+ * are then a contiguous range of the array.
+ */
+static bool
+comments_are_sorted(PostgresDeparseOpts * opts)
+{
+	for (size_t i = 0; i < opts->comment_count; i++)
+	{
+		if (opts->comments[i]->match_location < 0)
+			return false;
+		if (i > 0 && opts->comments[i]->match_location < opts->comments[i - 1]->match_location)
+			return false;
+	}
+	return true;
+}
+
 static PostgresDeparseOpts *
 copy_deparse_opts_for_stmt(RawStmt *raw_stmt, PostgresDeparseOpts * opts, size_t start, size_t end)
 {
 	PostgresDeparseOpts *stmt_opts = palloc(sizeof(PostgresDeparseOpts));
+	size_t		count = 0;
 
 	memcpy(stmt_opts, opts, sizeof(PostgresDeparseOpts));
 
-	stmt_opts->comments = palloc0(sizeof(PostgresDeparseComment *) * opts->comment_count);
+	/* Only allocate as much as this statement needs */
+	for (int i = 0; i < opts->comment_count; i++)
+	{
+		if (opts->comments[i]->match_location >= start && opts->comments[i]->match_location < end)
+			count++;
+	}
+
+	stmt_opts->comments = palloc0(sizeof(PostgresDeparseComment *) * Max(count, 1));
 	stmt_opts->comment_count = 0;
 
 	for (int i = 0; i < opts->comment_count; i++)

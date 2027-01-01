@@ -622,6 +622,60 @@ const char* plpgsqlRegressFilenames[] =
 };
 size_t plpgsqlRegressFilenameCount = sizeof(plpgsqlRegressFilenames) / sizeof(plpgsqlRegressFilenames[0]);
 
+/* Deparses with the query's comments (optionally in reverse order) and compares the result */
+static int check_deparse_with_comments(const char *query, bool reverse, const char *expected) {
+	PgQueryProtobufParseResult parse_result = pg_query_parse_protobuf(query);
+	PgQueryDeparseCommentsResult comments_result = pg_query_deparse_comments_for_query(query);
+	PostgresDeparseComment **comments = malloc(sizeof(PostgresDeparseComment *) * (comments_result.comment_count + 1));
+	PostgresDeparseOpts deparse_opts = {0};
+	int ret_code = EXIT_SUCCESS;
+
+	for (size_t i = 0; i < comments_result.comment_count; i++)
+		comments[i] = comments_result.comments[reverse ? comments_result.comment_count - 1 - i : i];
+	deparse_opts.comments = comments;
+	deparse_opts.comment_count = comments_result.comment_count;
+
+	PgQueryDeparseResult deparse_result = pg_query_deparse_protobuf_opts(parse_result.parse_tree, deparse_opts);
+	if (deparse_result.error || strcmp(deparse_result.query, expected) != 0) {
+		ret_code = EXIT_FAILURE;
+		printf("\nINVALID deparse with comments (reverse=%d) - expected:\n%.200s\n\nactual:\n%.200s\n", reverse, expected,
+			   deparse_result.error ? deparse_result.error->message : deparse_result.query);
+	} else {
+		printf(".");
+	}
+
+	pg_query_free_deparse_result(deparse_result);
+	free(comments);
+	pg_query_free_deparse_comments_result(comments_result);
+	pg_query_free_protobuf_parse_result(parse_result);
+	return ret_code;
+}
+
+/* Many statements, each followed by a comment */
+static int check_deparse_with_many_comments(void) {
+	int ret_code = EXIT_SUCCESS;
+	int n_stmts = 5000;
+	size_t size = n_stmts * 32 + 64;
+	char *query = malloc(size);
+	char *expected = malloc(size);
+	char *q, *e;
+
+	q = query;
+	e = expected;
+	for (int i = 0; i < n_stmts; i++)
+		q += snprintf(q, size - (q - query), "SELECT 1; -- c\n");
+	e += snprintf(e, size - (e - expected), "SELECT 1");
+	for (int i = 1; i < n_stmts; i++)
+		e += snprintf(e, size - (e - expected), "; -- c\n SELECT 1");
+	snprintf(e, size - (e - expected), " -- c");
+	if (check_deparse_with_comments(query, false, expected) != EXIT_SUCCESS)
+		ret_code = EXIT_FAILURE;
+
+	free(query);
+	free(expected);
+	return ret_code;
+}
+
 int main() {
 	size_t i;
 	int ret_code = EXIT_SUCCESS;
@@ -644,6 +698,14 @@ int main() {
 		printf(".");
 	}
 	pg_query_free_deparse_comments_result(comments_result);
+
+	if (check_deparse_with_many_comments() != EXIT_SUCCESS)
+		ret_code = EXIT_FAILURE;
+
+	// Comments passed in any order are still placed by their location
+	if (check_deparse_with_comments("SELECT 1 /* a */, 2 /* b */; SELECT 3 /* c */", true,
+									"SELECT 1, /* a */2 /* b */; SELECT 3 /* c */") != EXIT_SUCCESS)
+		ret_code = EXIT_FAILURE;
 
 	for (i = 0; i < deparseFilenameCount; i += 1) {
 		printf("\n%s\n", deparseFilenames[i]);
