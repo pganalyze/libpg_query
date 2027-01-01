@@ -9011,7 +9011,11 @@ static void deparseAlterEnumStmt(DeparseState *state, AlterEnumStmt *alter_enum_
 		if (alter_enum_stmt->skipIfNewValExists)
 			deparseAppendStringInfoString(state, "IF NOT EXISTS ");
 
-		deparseStringLiteral(state, alter_enum_stmt->newVal);
+		/*
+		 * The protobuf reader turns empty strings into NULL, so a NULL here
+		 * means an empty label.
+		 */
+		deparseStringLiteral(state, alter_enum_stmt->newVal ? alter_enum_stmt->newVal : "");
 		deparseAppendStringInfoChar(state, ' ');
 
 		if (alter_enum_stmt->newValNeighbor)
@@ -9028,7 +9032,7 @@ static void deparseAlterEnumStmt(DeparseState *state, AlterEnumStmt *alter_enum_
 		deparseAppendStringInfoString(state, "RENAME VALUE ");
 		deparseStringLiteral(state, alter_enum_stmt->oldVal);
 		deparseAppendStringInfoString(state, " TO ");
-		deparseStringLiteral(state, alter_enum_stmt->newVal);
+		deparseStringLiteral(state, alter_enum_stmt->newVal ? alter_enum_stmt->newVal : "");
 	}
 
 	removeTrailingSpace(state);
