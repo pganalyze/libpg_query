@@ -216,6 +216,9 @@ typedef struct DeparseStatePart
 
 	/* Allow merging this part with adjacent parts that are marked as mergeable */
 	bool mergeable;
+
+	/* Ends with a "--" comment that needs a newline, even if nothing follows in this statement */
+	bool ends_with_line_comment;
 } DeparseStatePart;
 
 // A part group are typically all parts associated with a major keyword
@@ -419,6 +422,7 @@ makeDeparseStatePart(DeparseState *state, DeparseStateNestingLevel *level, Depar
 	if (indent_mode != DEPARSE_PART_NO_INDENT)
 		part->indent += state->opts->indent_size;
 	part->mergeable = indent_mode == DEPARSE_PART_INDENT_AND_MERGE;
+	part->ends_with_line_comment = false;
 	return part;
 }
 
@@ -597,6 +601,11 @@ deparseAppendCommentsIfNeeded(DeparseState *state, ParseLoc location)
 		/* never merge comments with other parts */
 		deparseMarkCurrentPartNonMergable(state);
 
+		/* The newline parts below get dropped at the end of the statement, keep the line ending */
+		if (state->opts->pretty_print && comment->newlines_after_comment > 0 &&
+			strncmp(comment->str, "--", 2) == 0)
+			deparseGetCurrentPart(state)->ends_with_line_comment = true;
+
 		for (int j = 0; j < comment->newlines_after_comment; j++)
 		{
 			if (state->opts->pretty_print)
@@ -613,6 +622,7 @@ static void
 deparseEmit(DeparseState *state, StringInfo str)
 {
 	ListCell *lc;
+	bool ends_with_line_comment = false;
 
 	/* If the last part is empty, drop it, so we don't confuse the newline output */
 	DeparseStatePart *last_part = (DeparseStatePart *) llast(state->result_parts);
@@ -646,13 +656,16 @@ deparseEmit(DeparseState *state, StringInfo str)
 			else if (str->data[str->len - 1] != '(')
 				appendStringInfoChar(str, ' ');
 		}
+		else
+			ends_with_line_comment = part->ends_with_line_comment;
 
 		freeDeparseStatePart(part);
 	}
 	list_free(state->result_parts);
 	state->result_parts = NIL;
 
-	if (state->opts->pretty_print && state->opts->trailing_newline)
+	/* Otherwise whatever comes after this statement (e.g. "; ") would be part of the comment */
+	if (state->opts->pretty_print && (state->opts->trailing_newline || ends_with_line_comment))
 		appendStringInfoChar(str, '\n');
 }
 

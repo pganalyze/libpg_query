@@ -622,6 +622,34 @@ const char* plpgsqlRegressFilenames[] =
 };
 size_t plpgsqlRegressFilenameCount = sizeof(plpgsqlRegressFilenames) / sizeof(plpgsqlRegressFilenames[0]);
 
+/* A "--" comment at the end of a statement must not swallow the "; " before the next one */
+static int check_line_comment_before_separator(void) {
+	const char *query = "CREATE TABLE a (x int, -- c\n PRIMARY KEY (x)); SELECT 1";
+	const char *expected = "CREATE TABLE a (\n    x int,\n    PRIMARY KEY (x)\n)\n-- c\n; SELECT 1";
+	PgQueryProtobufParseResult parse_result = pg_query_parse_protobuf(query);
+	PgQueryDeparseCommentsResult comments_result = pg_query_deparse_comments_for_query(query);
+	PostgresDeparseOpts deparse_opts = {0};
+	int ret_code = EXIT_SUCCESS;
+
+	deparse_opts.pretty_print = true;
+	deparse_opts.comments = comments_result.comments;
+	deparse_opts.comment_count = comments_result.comment_count;
+
+	PgQueryDeparseResult deparse_result = pg_query_deparse_protobuf_opts(parse_result.parse_tree, deparse_opts);
+	if (deparse_result.error || strcmp(deparse_result.query, expected) != 0) {
+		ret_code = EXIT_FAILURE;
+		printf("\nINVALID deparse of line comment before separator - expected:\n%s\n\nactual:\n%s\n", expected,
+			   deparse_result.error ? deparse_result.error->message : deparse_result.query);
+	} else {
+		printf(".");
+	}
+
+	pg_query_free_deparse_result(deparse_result);
+	pg_query_free_deparse_comments_result(comments_result);
+	pg_query_free_protobuf_parse_result(parse_result);
+	return ret_code;
+}
+
 int main() {
 	size_t i;
 	int ret_code = EXIT_SUCCESS;
@@ -644,6 +672,9 @@ int main() {
 		printf(".");
 	}
 	pg_query_free_deparse_comments_result(comments_result);
+
+	if (check_line_comment_before_separator() != EXIT_SUCCESS)
+		ret_code = EXIT_FAILURE;
 
 	for (i = 0; i < deparseFilenameCount; i += 1) {
 		printf("\n%s\n", deparseFilenames[i]);
