@@ -96,5 +96,15 @@ const char* tests[] = {
   "SELECT $2147483648,$2147483647",
   "SELECT - /* comment */ 1, 'a' -- comment\n'b'",
   "SELECT $1, $2",
+  "SELECT a FROM t WHERE b = -(5) AND c = 'x'",
+  "SELECT a FROM t WHERE b = $1 AND c = $2",
+  "SELECT -((1)), - ('x'), 2",
+  "SELECT $1, $2, $3",
+  "SELECT - - 1, -(-(1.5)) + 3",
+  "SELECT $1, $2 + $3",
+  "SELECT - /* a */ ( /* b */ 1 /* c */ ) /* d */, 2",
+  "SELECT $1 /* d */, $2",
+  "SELECT 1 -(2), -(3)::text",
+  "SELECT $1 -($2), -($3)::text",
   NULL // Trailing NULL to tell the test runner we're done.
 };
