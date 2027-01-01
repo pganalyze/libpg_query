@@ -1755,8 +1755,7 @@ _fingerprintMultiAssignRef(FingerprintContext *ctx, const MultiAssignRef *node, 
 
   _fingerprintIntField(ctx, "ncolumns", node->ncolumns);
 
-  if (node->source != NULL)
-    _fingerprintChildNode(ctx, node->source, node, "source", depth);
+  _fingerprintMultiAssignRef_source(ctx, node, parent, field_name, depth);
 
 }
 

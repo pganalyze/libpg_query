@@ -52,6 +52,10 @@
 # - outfuncs_outname_overrides ("Node.field"): Protobuf field name to use
 #   instead of the snake_case version of the C field name.
 #
+# - outfuncs_write_conditions ("Node.field"): C condition (on "node") under
+#   which the field is output. The input functions and the Protobuf message are
+#   unchanged.
+#
 # - outfuncs_explicit_tag_nodes: nodes that need an explicit NodeSetTag in the
 #   input functions, because they are a superset of another node.
 #
@@ -135,6 +139,8 @@ my %analysis_only_fields = (
 		'ResTarget.name' => 1,
 		# IN (...) and = ANY(...) are treated as equivalent
 		'A_Expr.kind' => 1,
+		# All columns of a multi-column SET share one source, only include it once
+		'MultiAssignRef.source' => 1,
 	},
 
 	fingerprint_skip_fields => {
@@ -206,6 +212,11 @@ my %analysis_only_fields = (
 	outfuncs_outname_overrides => {
 		# Avoids a name clash in the generated Protobuf code
 		'CreateForeignTableStmt.base' => 'base_stmt',
+	},
+
+	outfuncs_write_conditions => {
+		# All columns of a multi-column SET share one source, only output it once
+		'MultiAssignRef.source' => 'node->colno == 1',
 	},
 
 	outfuncs_explicit_tag_nodes => [

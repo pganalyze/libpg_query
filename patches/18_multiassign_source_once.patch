@@ -1,0 +1,25 @@
+From: Lukas Fittl <lukas@fittl.com>
+Subject: [PATCH] raw_expression_tree_walker: Walk MultiAssignRef source once
+
+For "SET (a, b, ...) = source", the grammar gives every column a
+MultiAssignRef pointing to the same source node. Walking the source for
+each column repeats the work, and nesting multiplies it, so a short
+query can make the walk take exponential time. Only walk the source for
+the first column, which is also the only one parse analysis looks at.
+---
+ src/backend/nodes/nodeFuncs.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/src/backend/nodes/nodeFuncs.c b/src/backend/nodes/nodeFuncs.c
+--- a/src/backend/nodes/nodeFuncs.c
++++ b/src/backend/nodes/nodeFuncs.c
+@@ -4457,6 +4457,9 @@
+ 			}
+ 			break;
+ 		case T_MultiAssignRef:
++			/* All columns of a multi-column SET share one source, walk it once */
++			if (((MultiAssignRef *) node)->colno != 1)
++				return false;
+ 			return WALK(((MultiAssignRef *) node)->source);
+ 		case T_TypeCast:
+ 			{

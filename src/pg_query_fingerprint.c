@@ -462,6 +462,14 @@ _fingerprintA_Expr_kind(FingerprintContext *ctx, const A_Expr *node, const void 
 		_fingerprintString(ctx, _enumToStringA_Expr_Kind(node->kind));
 }
 
+// All columns of a multi-column SET share one source, only include it once
+static void
+_fingerprintMultiAssignRef_source(FingerprintContext *ctx, const MultiAssignRef *node, const void *parent, const char *field_name, unsigned int depth)
+{
+	if (node->source != NULL && node->colno == 1)
+		_fingerprintChildNode(ctx, node->source, node, "source", depth);
+}
+
 #include "pg_query_fingerprint_defs.c"
 
 /*

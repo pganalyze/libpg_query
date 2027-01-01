@@ -1405,6 +1405,9 @@ raw_expression_tree_walker_impl(Node *node,
 			}
 			break;
 		case T_MultiAssignRef:
+			/* All columns of a multi-column SET share one source, walk it once */
+			if (((MultiAssignRef *) node)->colno != 1)
+				return false;
 			return WALK(((MultiAssignRef *) node)->source);
 		case T_TypeCast:
 			{

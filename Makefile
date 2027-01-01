@@ -142,6 +142,7 @@ $(PGDIR):
 	cd $(PGDIR); patch -p1 < $(root_dir)/patches/15_node_string_constant_locations.patch
 	cd $(PGDIR); patch -p1 < $(root_dir)/patches/16_notify_payload_param.patch
 	cd $(PGDIR); patch -p1 < $(root_dir)/patches/17_gen_node_support_hook.patch
+	cd $(PGDIR); patch -p1 < $(root_dir)/patches/18_multiassign_source_once.patch
 	cd $(PGDIR); ./configure $(PG_CONFIGURE_FLAGS)
 	cd $(PGDIR); make -C src/pl/plpgsql/src pl_gram.h plerrcodes.h pl_reserved_kwlist_d.h pl_unreserved_kwlist_d.h
 	cd $(PGDIR); make -C src/port pg_config_paths.h
