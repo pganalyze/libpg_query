@@ -97,6 +97,27 @@ int main()
 		pg_query_free_split_result(result);
 	}
 
+	// An error after some statements were found must not return them as a partial result
+	{
+		const char *query = "SELECT 1; SELECT 2; SELECT 'unterminated";
+		PgQuerySplitResult results[2] = {pg_query_split_with_scanner(query), pg_query_split_with_parser(query)};
+
+		for (i = 0; i < 2; i++)
+		{
+			if (results[i].error == NULL || results[i].n_stmts != 0 || results[i].stmts != NULL)
+			{
+				ret_code = EXIT_FAILURE;
+				printf("INVALID %s split result for \"%s\": expected an error and no statements, got n_stmts=%d\n",
+					   i == 0 ? "scanner" : "parser", query, results[i].n_stmts);
+			}
+			else
+			{
+				printf(".");
+			}
+			pg_query_free_split_result(results[i]);
+		}
+	}
+
 	printf("\n");
 
 	pg_query_exit();
