@@ -6,6 +6,14 @@
 #include "parser/scanner.h"
 #include "parser/scansup.h"
 
+/* Restores the defaults the other entry points (normalize, scan, split) rely on */
+static void reset_parser_settings(void)
+{
+	backslash_quote = BACKSLASH_QUOTE_SAFE_ENCODING;
+	standard_conforming_strings = true;
+	escape_string_warning = true;
+}
+
 PgQueryInternalParsetreeAndError pg_query_raw_parse(const char* input, int parser_options)
 {
 	PgQueryInternalParsetreeAndError result = {0};
@@ -55,9 +63,7 @@ PgQueryInternalParsetreeAndError pg_query_raw_parse(const char* input, int parse
 
 		result.tree = raw_parser(input, rawParseMode);
 
-		backslash_quote = BACKSLASH_QUOTE_SAFE_ENCODING;
-		standard_conforming_strings = true;
-		escape_string_warning = true;
+		reset_parser_settings();
 
 		// Always empty: the library never writes to stderr, kept for API compatibility
 		result.stderr_buffer = strdup("");
@@ -70,6 +76,7 @@ PgQueryInternalParsetreeAndError pg_query_raw_parse(const char* input, int parse
 		PgQueryError* error;
 
 		MemoryContextSwitchTo(parse_context);
+		reset_parser_settings();
 		if (raw_parse_context != NULL)
 			MemoryContextDelete(raw_parse_context);
 		error_data = CopyErrorData();
