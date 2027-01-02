@@ -391,6 +391,18 @@ Like for parse trees, zero and false values are omitted, so e.g. the first `RETU
 
 The fields and their types are listed in `srcdata/struct_defs.json` (under `../pl/plpgsql/src/plpgsql`), and in the `PLpgSQL_*` messages of `protobuf/pg_query.proto`.
 
+## Security
+
+libpg_query is designed to be safe to call with untrusted SQL text. Functions that take a query string (`pg_query_parse`, `pg_query_scan`, `pg_query_normalize`, `pg_query_fingerprint`, `pg_query_split_with_scanner`, `pg_query_split_with_parser`, `pg_query_summary`, `pg_query_parse_plpgsql` and their variants) should return a result or an error for any input, and never crash or read or write out of bounds. If they do, that is a vulnerability.
+
+Parse trees passed back into the library are different. The deparser (`pg_query_deparse_protobuf` and `pg_query_deparse_protobuf_opts`) expects a tree that was produced by libpg_query and, if modified afterwards, only modified by trusted code. It relies on the structure the Postgres grammar guarantees, for example which node types can appear in a given field. A tree that does not have that structure (e.g. a node of an unexpected type, a list that is too short, or a missing required child) can cause incorrect output, out-of-bounds reads or a crash.
+
+The deparser has runtime checks that turn many such cases into a regular error (see `PG_QUERY_DEPARSE_NO_STRICT_CHECKS` in `src/postgres_deparse.c`). These checks are a best-effort aid for catching bugs in code that modifies parse trees, not a security boundary. Do not pass parse trees from an untrusted source to the deparser. If your application needs to accept queries from an untrusted party, accept them as SQL text and parse them yourself.
+
+Incorrect output is a bug, but not a vulnerability. In particular, the deparser is not guaranteed to return SQL that is equivalent to the query that was parsed. If you check a parse tree and then execute the deparsed SQL, validate the deparsed text as well.
+
+See [SECURITY.md](SECURITY.md) for what we consider a vulnerability and how to report one.
+
 ## Versions
 
 For stability, it is recommended you use individual tagged git versions, see CHANGELOG.
