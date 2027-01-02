@@ -459,5 +459,8 @@ const char* tests[] = {
   "ALTER TABLE ALL IN TABLESPACE \"Old\" SET TABLESPACE \"New\"",
   "DROP SUBSCRIPTION \"My Sub\"",
   "CREATE STATISTICS s ON \"A\", \"b c\" FROM t",
+  "SELECT * FROM a JOIN b USING (z) AS \"limit\"",
+  "SELECT * FROM a JOIN b USING (z) AS \"Foo\"",
+  "SELECT * FROM a JOIN b USING (z) AS \"x; y --\"",
   NULL // Trailing NULL to tell the test runner we're done.
 };

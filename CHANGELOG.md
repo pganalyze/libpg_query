@@ -29,6 +29,10 @@ All versions are tagged by the major Postgres version, plus a minor/patch versio
     as is, which produced invalid SQL or folded the name to lower case. Window
     names, tablespace and subscription names in DROP and ALTER TABLE ALL IN
     TABLESPACE, and column names in CREATE STATISTICS are quoted the same way.
+* Deparser: Quote the alias in JOIN ... USING (...) AS alias
+  - An alias that needs quoting (keywords, upper case letters, special
+    characters) was written as is, which produced SQL that was invalid or
+    differed from the original query.
 * Normalize: Replace the whole constant if a minus sign is followed by parentheses or another minus sign
   - Previously this produced invalid SQL that still had the constant in it
     (e.g. `SELECT -(1)` became `SELECT $11)`).
