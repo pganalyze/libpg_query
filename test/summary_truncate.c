@@ -105,6 +105,19 @@ it_omits_UPDATE_target_list(TestState * test_state)
 }
 
 void
+it_handles_WHERE_CURRENT_OF(TestState * test_state)
+{
+	TEST_INIT();
+	Summary		result = summary("UPDATE x SET a = 1, c = 2, e = 'str' WHERE CURRENT OF cur", 0, 50);
+
+	TEST_ASSERT_STR_EQUAL(result.truncated_query, "UPDATE x SET ... = ... WHERE CURRENT OF cur");
+
+	result = summary("DELETE FROM x WHERE CURRENT OF cur", 0, 20);
+
+	TEST_ASSERT_STR_EQUAL(result.truncated_query, "DELETE FROM x WHE...");
+}
+
+void
 it_omits_ON_CONFLICT_target_list(TestState * test_state)
 {
 	TEST_INIT();
@@ -189,6 +202,7 @@ main(int argc, char *argv[])
 		&it_falls_back_to_simple_truncation,
 		&it_handles_problematic_cases,
 		&it_omits_UPDATE_target_list,
+		&it_handles_WHERE_CURRENT_OF,
 		&it_omits_ON_CONFLICT_target_list,
 		&it_omits_ON_CONFLICT_target_list_2,
 		&it_handles_GRANT,

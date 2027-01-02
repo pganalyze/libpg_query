@@ -109,7 +109,8 @@ add_truncation(TruncationState * state, enum TruncationAttr attr,
 static void
 add_truncation_where_clause(TruncationState * state, Node *node, Node *whereClause)
 {
-	if (whereClause == NULL)
+	/* WHERE CURRENT OF only holds a cursor name, and is not an expression */
+	if (whereClause == NULL || IsA(whereClause, CurrentOfExpr))
 		return;
 
 	add_truncation(state,
