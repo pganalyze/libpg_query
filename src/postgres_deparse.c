@@ -4459,7 +4459,7 @@ static void deparseJoinExpr(DeparseState *state, JoinExpr *join_expr)
 		if (join_expr->join_using_alias)
 		{
 			deparseAppendStringInfoString(state, "AS ");
-			deparseAppendStringInfoString(state, join_expr->join_using_alias->aliasname);
+			deparseAppendStringInfoString(state, quote_identifier(join_expr->join_using_alias->aliasname));
 		}
 	}
 
